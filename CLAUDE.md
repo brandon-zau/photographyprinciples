@@ -94,6 +94,7 @@ The 3D examples above are **options, not commitments**. Pick whichever two (or m
 - Audio is the **first thing to cut**. Build it last, if at all.
 
 ---
+
 ## 5. Working guidelines
 
 **Tech constraints**
