@@ -1,0 +1,29 @@
+/*
+ * components.css — the repeating pieces of a module page.
+ *
+ * PURPOSE
+ * Every module follows one spine, and that consistency is itself an argument to
+ * make in the reflection memo: a reader who learns the shape once can navigate
+ * every module without relearning it.
+ *
+ *   takeaway sentence -> short explanation -> interactive piece -> photos -> "try this"
+ *
+ * TICKET 3 (feature/site-shell) fills this in.
+ */
+
+/* TODO(Ticket 3): .site-nav — the shared nav rendered by nav.js.
+   Include a visible style for [aria-current="page"]. */
+
+/* TODO(Ticket 3): .takeaway — the one-sentence "what you'll come away with"
+   that opens each module. Should read as a promise, visually distinct from body copy. */
+
+/* TODO(Ticket 3): .scene-frame — the box a three.js canvas sits in.
+   Needs an explicit aspect-ratio: scene-setup.js sizes the renderer to this
+   container, so if it collapses to zero height the canvas does too. */
+
+/* TODO(Ticket 3): .scene-controls — slider + live readout row beneath a scene. */
+
+/* TODO(Ticket 3): .photo-figure — <figure>/<figcaption> for example photographs,
+   carrying the camera settings read from EXIF. */
+
+/* TODO(Ticket 3): .try-this — the closing prompt that sends the reader out to shoot. */

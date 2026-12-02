@@ -1,0 +1,15 @@
+# macOS
+.DS_Store
+._*
+
+# Raw photo originals — Brandon's staging area for selects.
+# These are full-resolution camera files (6000x4000, up to 23 MB each; ~352 MB total).
+# They must NEVER be committed: git history is permanent, and GitHub Pages would
+# choke serving them. Web-sized derivatives go in assets/media/photos/ instead,
+# and those ARE committed. See README.md > Photos.
+/media/
+
+# Editor noise
+.vscode/
+.idea/
+*.swp
