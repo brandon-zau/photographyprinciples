@@ -88,7 +88,7 @@ rather than review.
 
 ### Photos: originals staged outside version control
 
-88 photographs across six categories, ~352 MB of full-resolution files. These stay in a
+87 photographs across six categories, ~352 MB of full-resolution files. These stay in a
 gitignored `media/` folder; only web-sized derivatives get committed to
 `assets/media/photos/`.
 

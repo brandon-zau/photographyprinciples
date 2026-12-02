@@ -13,3 +13,7 @@
 .vscode/
 .idea/
 *.swp
+
+# Claude Code: machine-local permission state. Project tooling in
+# .claude/commands/ IS committed; this file is per-machine and is not.
+.claude/settings.local.json
