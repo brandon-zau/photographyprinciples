@@ -3,27 +3,247 @@
  *
  * PURPOSE
  * Everything that is true site-wide. Component styles live in components.css.
- * The split exists so the Ticket 2 design session can rework the palette and type
- * here without risking the nav and figure layouts.
+ * The split exists so the palette and type can be reworked here without risking
+ * the nav and figure layouts.
  *
- * TICKET 3 (feature/site-shell) fills this in, informed by the Ticket 2 session.
- * Until then style1.css is still the live stylesheet.
- *
- * BUGS IN style1.css TO FIX WHEN PORTING — do not copy these across:
- *   - `p { line-height: 12 }` near the top. Unitless 12 = 12x the font size. It is
- *     only survivable because a second `p` rule further down overrides it.
- *   - `p`, `a`, `.container`, `.text-block` and `.overlay` are each declared TWICE
- *     with conflicting values. Whichever wins, wins by accident of source order.
- *   - `.theDarkRoom { margin-top: 850px }` hard-codes a layout assumption.
- *   - `.quote { height: flex }` is not a valid value and does nothing.
+ * DESIGN BRIEF (Ticket 2b — see design/brainstorm.md)
+ * Eggshell base, the site's purple as the accent, neon safelight red for the
+ * darkroom. Minimalist, clean, human. Apple-adjacent restraint.
+ * NO GRADIENTS. Flat fills only — a deliberate constraint, not an omission.
  */
 
-/* TODO(Ticket 3): CSS custom properties for the palette. The Ticket 2 session
-   decides whether the purple survives; keep it behind a token either way. */
-:root {
-  /* --color-bg, --color-ink, --color-accent, --color-darkroom ... */
+/* ---------------------------------------------------------------------------
+   0. FONT
+   Inter, self-hosted. The 2023 site loaded it from Adobe Typekit, which is a CDN,
+   and CLAUDE.md requires this site to survive a classroom demo with no wifi.
+   Same typeface, no network. (The 2023 build already lost its 3D camera to exactly
+   this class of bug: GSAP over http:// that any HTTPS host blocks.)
+
+   One file per subset covers BOTH weights — these are variable fonts with a weight
+   axis, so `font-weight: 100 900` tells the browser it can synthesise any weight in
+   range from the single file rather than asking for a second download.
+
+   Licence: SIL OFL 1.1, see vendor/fonts/OFL.txt. Credit it on the About page.
+   --------------------------------------------------------------------------- */
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;   /* render in the fallback immediately, swap when Inter lands —
+                           never hold text hostage to a font file */
+  src: url("../../vendor/fonts/inter-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+    U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
-/* TODO(Ticket 3): minimal reset — box-sizing: border-box, sane margins. */
-/* TODO(Ticket 3): type scale for h1-h4, body, captions. */
-/* TODO(Ticket 3): prefers-reduced-motion guard for the darkroom fade. */
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("../../vendor/fonts/inter-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF,
+    U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020,
+    U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+/* ---------------------------------------------------------------------------
+   1. TOKENS
+   Every color and measurement the site uses, named once. Nothing downstream
+   hard-codes a hex value; that is what makes a palette change a one-file edit.
+   --------------------------------------------------------------------------- */
+
+:root {
+  /* Surface and ink */
+  --color-bg:          #f7f4ef;  /* eggshell — warm enough to be human, quiet
+                                    enough that photographs don't fight it */
+  --color-bg-sunk:     #efeae1;  /* a half-step down, for inset boxes */
+  --color-ink:         #16151a;  /* body text. Not pure black: pure black on warm
+                                    off-white reads harsh and slightly vibrating */
+  --color-ink-soft:    #595563;  /* captions, metadata, de-emphasised text */
+  --color-rule:        #ded7cb;  /* hairlines and borders */
+
+  /* Accent — the site's original purple, kept deliberately. */
+  --color-accent:      #c095ff;
+  --color-accent-weak: #f0e9ff;  /* purple at wash strength, for hover/selected */
+
+  /* Purple for TEXT specifically. Measured on eggshell: #c095ff is 2.13:1, well
+     under the 4.5:1 floor, so inline links and small uppercase labels set in it
+     read washed out. That cost is accepted on purpose — the original purple
+     matters more here than the ratio. To trade back, swap in the darker value
+     below: same hue, 5.93:1. */
+  --color-accent-ink:  #c095ff;  /* readable alternative: #6d3bd4 */
+
+  /* Darkroom */
+  --color-safelight:   #de2635;  /* the neon safelight. Not a second accent for its
+                                    own sake — it IS the darkroom. */
+  --color-safelight-ink: #b81f2b; /* the same red, deepened, for small text on
+                                    eggshell: #de2635 lands at ~4.3:1 there, under
+                                    the 4.5:1 floor. As a background it is fine. */
+  --color-dark:        #121011;  /* darkroom floor */
+  --color-dark-ink:    #fff8f5;  /* text inside the darkroom; always light, never
+                                    cross-faded. Lifted to near-white so it still
+                                    clears 4.5:1 against pure safelight at the top
+                                    of the fade. See components.css .darkroom. */
+
+  /* Type */
+  --font-body: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Type scale — 1.25 (major third). One ratio, applied consistently, is most of
+     what makes a page look designed rather than assembled. */
+  --size-caption: 0.8rem;
+  --size-body:    1.0625rem;
+  --size-h4:      1.1875rem;
+  --size-h3:      1.5rem;
+  --size-h2:      1.875rem;
+  --size-h1:      clamp(2.25rem, 1.6rem + 2.4vw, 3.25rem);
+
+  --leading-tight: 1.15;
+  --leading-body:  1.65;
+
+  /* Spacing — a 4px-derived ramp, so vertical rhythm is never ad hoc */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 1rem;
+  --space-4: 1.5rem;
+  --space-5: 2.5rem;
+  --space-6: 4rem;
+  --space-7: 6rem;
+
+  --measure: 34rem;      /* ~70 characters: the comfortable reading width */
+  --content-width: 48rem;
+  --radius: 10px;
+}
+
+/* ---------------------------------------------------------------------------
+   2. RESET
+   Minimal on purpose. Enough to remove browser inconsistencies, not a library.
+   --------------------------------------------------------------------------- */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+/* Strip default margins, then put spacing back deliberately in section 3.
+   Collapsing margins are the single most common source of "why is there a gap
+   there" — easier to opt in than to fight. */
+body, h1, h2, h3, h4, p, figure, blockquote, ul, ol, dl, dd {
+  margin: 0;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background-color: var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  font-size: var(--size-body);
+  line-height: var(--leading-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+img, picture, svg, canvas, video {
+  display: block;      /* kills the mysterious few px of descender gap under images */
+  max-width: 100%;
+}
+
+button, input, select, textarea {
+  font: inherit;
+  color: inherit;
+}
+
+ul, ol {
+  padding-inline-start: 1.25em;
+}
+
+/* ---------------------------------------------------------------------------
+   3. TYPE
+   --------------------------------------------------------------------------- */
+
+h1, h2, h3, h4 {
+  line-height: var(--leading-tight);
+  font-weight: 600;
+  letter-spacing: -0.015em;   /* large type set at default tracking reads loose */
+  text-wrap: balance;          /* no orphaned single word on a heading's last line */
+}
+
+h1 { font-size: var(--size-h1); letter-spacing: -0.025em; }
+h2 { font-size: var(--size-h2); }
+h3 { font-size: var(--size-h3); }
+h4 { font-size: var(--size-h4); }
+
+/* Spacing lives on the element that follows, so a heading never leaves a dangling
+   bottom margin at the end of a section. */
+h1 { margin-top: var(--space-6); }   /* without this h1 collides with the sticky nav */
+h2 { margin-top: var(--space-6); }
+h3 { margin-top: var(--space-5); }
+h4 { margin-top: var(--space-4); }
+
+p {
+  margin-top: var(--space-3);
+  max-width: var(--measure);
+}
+
+a {
+  color: var(--color-accent-ink);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+
+a:hover {
+  text-decoration-thickness: 2px;
+}
+
+/* A visible, consistent focus ring. Keyboard users are the demo's edge case most
+   likely to be forgotten, and :focus-visible means mouse users never see it. */
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+/* Selected text picks up the accent. A small thing, but it is the kind of detail
+   that makes a page feel considered rather than default. */
+::selection {
+  background-color: var(--color-accent-weak);
+  color: var(--color-ink);
+}
+
+small, .caption {
+  font-size: var(--size-caption);
+  color: var(--color-ink-soft);
+  line-height: 1.45;
+}
+
+/* ---------------------------------------------------------------------------
+   4. LAYOUT PRIMITIVE
+   --------------------------------------------------------------------------- */
+
+.container {
+  width: min(100% - 2.5rem, var(--content-width));
+  margin-inline: auto;
+}
+
+/* ---------------------------------------------------------------------------
+   5. REDUCED MOTION
+   Global guard. The darkroom fade and the scene animations each also have their
+   own reduced path; this catches everything else, including anything added later.
+   --------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

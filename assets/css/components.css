@@ -8,22 +8,450 @@
  *
  *   takeaway sentence -> short explanation -> interactive piece -> photos -> "try this"
  *
- * TICKET 3 (feature/site-shell) fills this in.
+ * All colors come from the tokens in base.css. Nothing here hard-codes a hex.
  */
 
-/* TODO(Ticket 3): .site-nav — the shared nav rendered by nav.js.
-   Include a visible style for [aria-current="page"]. */
+/* ---------------------------------------------------------------------------
+   NAV
+   --------------------------------------------------------------------------- */
 
-/* TODO(Ticket 3): .takeaway — the one-sentence "what you'll come away with"
-   that opens each module. Should read as a promise, visually distinct from body copy. */
+.site-nav {
+  border-bottom: 1px solid var(--color-rule);
+  background-color: var(--color-bg);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  transition: background-color 200ms linear, border-color 200ms linear;
+}
 
-/* TODO(Ticket 3): .scene-frame — the box a three.js canvas sits in.
-   Needs an explicit aspect-ratio: scene-setup.js sizes the renderer to this
-   container, so if it collapses to zero height the canvas does too. */
+/*
+ * A sticky eggshell bar floating over a black darkroom looks like a bug. The
+ * darkroom script adds this class once the dark section reaches the nav, so the
+ * bar joins the room instead of hovering above it.
+ */
+.site-nav--over-dark {
+  background-color: var(--color-dark);
+  border-bottom-color: color-mix(in oklab, var(--color-dark-ink) 20%, transparent);
+}
 
-/* TODO(Ticket 3): .scene-controls — slider + live readout row beneath a scene. */
+.site-nav--over-dark .site-nav__brand { color: var(--color-dark-ink); }
 
-/* TODO(Ticket 3): .photo-figure — <figure>/<figcaption> for example photographs,
-   carrying the camera settings read from EXIF. */
+.site-nav--over-dark .site-nav__link {
+  color: color-mix(in oklab, var(--color-dark-ink) 70%, transparent);
+}
 
-/* TODO(Ticket 3): .try-this — the closing prompt that sends the reader out to shoot. */
+.site-nav--over-dark .site-nav__link:hover { color: var(--color-dark-ink); }
+
+.site-nav__inner {
+  width: min(100% - 2.5rem, var(--content-width));
+  margin-inline: auto;
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  padding-block: var(--space-3);
+}
+
+.site-nav__brand {
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  color: var(--color-ink);
+  text-decoration: none;
+  margin-inline-end: auto;
+}
+
+.site-nav__link {
+  color: var(--color-ink-soft);
+  text-decoration: none;
+  font-size: 0.9375rem;
+  padding-block: var(--space-1);
+  border-bottom: 2px solid transparent;
+}
+
+.site-nav__link:hover {
+  color: var(--color-ink);
+}
+
+/* The current page must be obvious without reading the URL. Color alone would
+   fail for colorblind readers, so the underline carries the same information. */
+.site-nav__link[aria-current="page"] {
+  color: var(--color-accent-ink);
+  border-bottom-color: var(--color-accent);
+}
+
+.site-nav--over-dark .site-nav__link[aria-current="page"] {
+  color: var(--color-accent);   /* on dark the purple finally has contrast to spare */
+}
+
+/* ---------------------------------------------------------------------------
+   TAKEAWAY — the promise that opens every module
+   --------------------------------------------------------------------------- */
+
+.takeaway {
+  margin-top: var(--space-5);
+  padding-inline-start: var(--space-4);
+  border-inline-start: 3px solid var(--color-accent);
+  max-width: var(--measure);
+}
+
+.takeaway__label {
+  display: block;
+  font-size: var(--size-caption);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-accent-ink);
+  font-weight: 600;
+  margin-bottom: var(--space-2);
+}
+
+/* Larger and lighter than body copy: it reads as a statement, not a paragraph. */
+.takeaway__text {
+  font-size: var(--size-h3);
+  line-height: 1.35;
+  letter-spacing: -0.012em;
+  margin: 0;
+  max-width: none;
+  text-wrap: pretty;
+}
+
+/* ---------------------------------------------------------------------------
+   SCENE FRAME — the box a three.js canvas lives in
+   --------------------------------------------------------------------------- */
+
+/*
+ * THE aspect-ratio IS LOAD-BEARING. assets/js/lib/scene-setup.js sizes the
+ * renderer to this container's measured box. A container with no intrinsic
+ * height collapses to zero, and the canvas silently disappears with it — no
+ * console error, nothing to debug. Do not remove it.
+ */
+.scene-frame {
+  aspect-ratio: 16 / 10;
+  width: 100%;
+  margin-top: var(--space-5);
+  background-color: var(--color-bg-sunk);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius);
+  overflow: hidden;
+  position: relative;
+}
+
+.scene-frame canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+@media (max-width: 640px) {
+  .scene-frame { aspect-ratio: 4 / 3; }
+}
+
+/* ---------------------------------------------------------------------------
+   APERTURE DEMO — photograph behind the aperture, blurred by the slider
+   --------------------------------------------------------------------------- */
+
+/*
+ * A 2D CSS blur, NOT three.js depth of field. DECISIONS.md originally ruled out
+ * optical blur because real bokeh needs EffectComposer + BokehPass — open-ended
+ * work against a fixed budget. filter: blur() costs nothing, so that reason no
+ * longer applies. The reversal is logged in DECISIONS.md.
+ *
+ * This is a demonstration of the CONSEQUENCE of aperture, sitting behind the
+ * blades that demonstrate the MECHANISM.
+ */
+.aperture-demo__photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: blur(var(--aperture-blur, 0px));
+  transition: filter 120ms linear;
+}
+
+/* Blurring an image shrinks it visually at the edges, letting the frame show
+   through as a pale halo. Scaling up slightly keeps the blur bleeding past the
+   crop instead. */
+.aperture-demo__photo {
+  transform: scale(1.06);
+}
+
+/* ---------------------------------------------------------------------------
+   SCENE CONTROLS — slider + live readout beneath a scene
+   --------------------------------------------------------------------------- */
+
+.scene-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  margin-top: var(--space-3);
+  padding: var(--space-3);
+  background-color: var(--color-bg-sunk);
+  border-radius: var(--radius);
+}
+
+.scene-controls label {
+  font-size: var(--size-caption);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-ink-soft);
+  font-weight: 600;
+}
+
+.scene-controls input[type="range"] {
+  flex: 1 1 12rem;
+  accent-color: var(--color-accent);
+}
+
+/* Tabular figures stop the readout jittering as the number changes under a drag. */
+.scene-controls__readout {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--size-h4);
+  min-width: 4.5em;
+  text-align: right;
+}
+
+/* ---------------------------------------------------------------------------
+   PHOTO FIGURE
+   --------------------------------------------------------------------------- */
+
+.photo-figure {
+  margin-top: var(--space-5);
+}
+
+.photo-figure img {
+  width: 100%;
+  border-radius: var(--radius);
+}
+
+.photo-figure figcaption {
+  margin-top: var(--space-2);
+  font-size: var(--size-caption);
+  color: var(--color-ink-soft);
+  line-height: 1.45;
+  max-width: var(--measure);
+}
+
+/* Camera settings read off EXIF. Monospace so f-numbers and shutter speeds line
+   up down a column of figures instead of wandering. */
+.photo-figure__exif {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.02em;
+  color: var(--color-ink-soft);
+  display: block;
+  margin-top: var(--space-1);
+}
+
+/* ---------------------------------------------------------------------------
+   TRY THIS — the closing prompt that sends the reader out to shoot
+   --------------------------------------------------------------------------- */
+
+.try-this {
+  margin-top: var(--space-6);
+  margin-bottom: var(--space-7);
+  padding: var(--space-4);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius);
+  background-color: var(--color-bg-sunk);
+  max-width: var(--measure);
+}
+
+.try-this__label {
+  display: block;
+  font-size: var(--size-caption);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-safelight-ink);   /* deepened: #de2635 is under 4.5:1 here */
+  font-weight: 600;
+  margin-bottom: var(--space-2);
+}
+
+.try-this p { margin-top: 0; }
+
+/* ---------------------------------------------------------------------------
+   DARKROOM
+   --------------------------------------------------------------------------- */
+
+/*
+ * A bounded section, NOT a whole-page fade.
+ *
+ * The original design animated the body background from light to black, which
+ * forces the text to animate black to light. At the midpoint both sit at mid-gray
+ * and the text vanishes. Testing the two endpoints never catches it.
+ *
+ * Here the section owns a hard boundary. Text inside is ALWAYS light and never
+ * animates; only the background moves, safelight red -> near-black. There is no
+ * midpoint to fail. Scroll-up reverses for free, because the only state is
+ * --darkroom-t, which darkroom.js sets from scroll position.
+ *
+ * The fade starts at 0.12 rather than 0: pure #de2635 under near-white text sits
+ * right on the 4.5:1 line, and a touch of darkness mixed in buys the margin back
+ * without visibly dulling the neon.
+ */
+.darkroom {
+  --darkroom-t: 0.12;   /* 0.12 = safelight on, 1 = fully dark */
+  background-color: color-mix(
+    in oklab,
+    var(--color-dark) calc(var(--darkroom-t) * 100%),
+    var(--color-safelight)
+  );
+  color: var(--color-dark-ink);
+  min-height: 100vh;
+  padding-block: var(--space-7);
+}
+
+.darkroom h1,
+.darkroom h2,
+.darkroom h3,
+.darkroom h4 {
+  color: var(--color-dark-ink);
+}
+
+/*
+ * Darkroom links: near-white glyphs, purple underline.
+ *
+ * Purple TEXT fails here and it is not obvious why. The background moves, so the
+ * contrast moves with it: #c095ff measures 2.44:1 at the top of the fade, and
+ * only clears 4.5:1 somewhere past the midpoint. A link set in it is unreadable
+ * exactly where the safelight is brightest.
+ *
+ * Carrying the purple in the underline instead keeps the accent visible and the
+ * glyphs legible at every value of --darkroom-t, which is the whole constraint.
+ */
+.darkroom a {
+  color: var(--color-dark-ink);
+  text-decoration-color: var(--color-accent);
+  text-decoration-thickness: 2px;
+}
+
+.darkroom .caption,
+.darkroom small {
+  color: color-mix(in oklab, var(--color-dark-ink) 70%, transparent);
+}
+
+/* Reduced motion: arrive already dark. No scroll-driven change at all. */
+@media (prefers-reduced-motion: reduce) {
+  .darkroom { --darkroom-t: 1; }
+}
+
+/* ---------------------------------------------------------------------------
+   VIEWFINDER — chrome drawn over ordinary scrollable HTML
+   --------------------------------------------------------------------------- */
+
+/*
+ * This is the "look through the camera" idea, and it deliberately uses no 3D.
+ * It is CSS over normal content, which means the text inside stays selectable,
+ * searchable, scrollable and accessible — all of which a canvas would destroy.
+ */
+.viewfinder {
+  position: relative;
+  /* Padding must clear the bracket inset (--space-3) plus the bracket arm, or the
+     corner marks cross the copy at narrow widths. */
+  padding: var(--space-6) var(--space-5) var(--space-6);
+  border-radius: var(--radius);
+  background-color: var(--color-bg);
+}
+
+/*
+ * Corner brackets: four explicit elements, each drawing two borders.
+ *
+ * The first attempt used a single pseudo-element with a 24-point clip-path
+ * polygon. It was wrong (the path jumped from one corner straight across to
+ * another) and the failure was invisible in the source. Four spans are more
+ * markup and vastly less cleverness — the right trade for something that has to
+ * render correctly on a projector on the first try.
+ */
+.viewfinder__corner {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--color-ink-soft);
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.viewfinder__corner:nth-child(1) {   /* top-left */
+  top: var(--space-3); left: var(--space-3);
+  border-right: none; border-bottom: none;
+  border-top-left-radius: 3px;
+}
+
+.viewfinder__corner:nth-child(2) {   /* top-right */
+  top: var(--space-3); right: var(--space-3);
+  border-left: none; border-bottom: none;
+  border-top-right-radius: 3px;
+}
+
+.viewfinder__corner:nth-child(3) {   /* bottom-left */
+  bottom: var(--space-3); left: var(--space-3);
+  border-right: none; border-top: none;
+  border-bottom-left-radius: 3px;
+}
+
+.viewfinder__corner:nth-child(4) {   /* bottom-right */
+  bottom: var(--space-3); right: var(--space-3);
+  border-left: none; border-top: none;
+  border-bottom-right-radius: 3px;
+}
+
+/* Rule-of-thirds grid. Hairlines, low opacity: a guide, not a cage. */
+.viewfinder__grid {
+  position: absolute;
+  inset: var(--space-3);
+  width: auto;
+  height: auto;
+  pointer-events: none;
+  opacity: 0.16;
+}
+
+/*
+ * vector-effect is load-bearing here. The SVG is stretched with
+ * preserveAspectRatio="none", so without it the horizontal and vertical lines
+ * scale by different factors and render at visibly different thicknesses.
+ */
+.viewfinder__grid line {
+  stroke: var(--color-ink);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+/* The readout strip: exposure and white balance, as a real finder shows them. */
+.viewfinder__readout {
+  display: flex;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-top: var(--space-4);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-rule);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--size-caption);
+  letter-spacing: 0.06em;
+  color: var(--color-ink-soft);
+}
+
+/* ---------------------------------------------------------------------------
+   CAMERA HUB — the flat SVG landing camera with clickable hotspots
+   --------------------------------------------------------------------------- */
+
+.camera-hub {
+  position: relative;
+  margin-top: var(--space-5);
+}
+
+.camera-hub__hotspot {
+  cursor: pointer;
+  fill: var(--color-accent);
+  fill-opacity: 0.08;
+  stroke: var(--color-accent);
+  stroke-width: 2;
+  stroke-dasharray: 4 3;
+  transition: fill-opacity 160ms ease;
+}
+
+.camera-hub__hotspot:hover,
+.camera-hub__hotspot:focus-visible {
+  fill-opacity: 0.22;
+  stroke-dasharray: none;
+}
