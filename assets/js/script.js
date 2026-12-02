@@ -63,7 +63,7 @@ function RGBToHex(rgbColor) {
   return "#" + rHex + gHex + bHex;
 }
 var audioText = document.querySelector(".audio-text");
-var audioElement = new Audio("compositionAudioPrompt1.mp3");
+var audioElement = new Audio("assets/media/audio/compositionAudioPrompt1.mp3");
 
 audioText.addEventListener("mouseenter", function () {
   audioElement.play();

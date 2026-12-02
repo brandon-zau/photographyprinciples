@@ -1,0 +1,29 @@
+/*
+ * base.css — reset, color tokens, and the type scale.
+ *
+ * PURPOSE
+ * Everything that is true site-wide. Component styles live in components.css.
+ * The split exists so the Ticket 2 design session can rework the palette and type
+ * here without risking the nav and figure layouts.
+ *
+ * TICKET 3 (feature/site-shell) fills this in, informed by the Ticket 2 session.
+ * Until then style1.css is still the live stylesheet.
+ *
+ * BUGS IN style1.css TO FIX WHEN PORTING — do not copy these across:
+ *   - `p { line-height: 12 }` near the top. Unitless 12 = 12x the font size. It is
+ *     only survivable because a second `p` rule further down overrides it.
+ *   - `p`, `a`, `.container`, `.text-block` and `.overlay` are each declared TWICE
+ *     with conflicting values. Whichever wins, wins by accident of source order.
+ *   - `.theDarkRoom { margin-top: 850px }` hard-codes a layout assumption.
+ *   - `.quote { height: flex }` is not a valid value and does nothing.
+ */
+
+/* TODO(Ticket 3): CSS custom properties for the palette. The Ticket 2 session
+   decides whether the purple survives; keep it behind a token either way. */
+:root {
+  /* --color-bg, --color-ink, --color-accent, --color-darkroom ... */
+}
+
+/* TODO(Ticket 3): minimal reset — box-sizing: border-box, sane margins. */
+/* TODO(Ticket 3): type scale for h1-h4, body, captions. */
+/* TODO(Ticket 3): prefers-reduced-motion guard for the darkroom fade. */
