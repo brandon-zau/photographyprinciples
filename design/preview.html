@@ -155,7 +155,10 @@
   </div>
 </section>
 
-<script>
+<script type="module">
+import { initTheme } from '../assets/js/theme.js';
+initTheme();
+
 /* ---------------------------------------------------------------------------
    PREVIEW-ONLY SCRIPT
    Stand-in for darkroom.js (Ticket 7) and aperture.js (Ticket 5). Inline on
@@ -194,58 +197,8 @@ updateAperture();
 
 /* --- Colour pickers ------------------------------------------------------ */
 
-/*
- * The reference can recolour freely because it is a pure duotone — one ink on one
- * paper, and if both move the relationship holds. This page keeps prose dark so it
- * stays readable, which means a dark paper colour would leave the copy invisible.
- *
- * So: compute the chosen background's relative luminance (the WCAG formula) and
- * flip the prose ink between near-black and near-white.
- *
- * The obvious rule — "light background gets dark ink" via a luminance threshold —
- * is wrong, and measurably so. It fails in the middle: a #c095ff background lands
- * just under the threshold, takes the LIGHT ink, and leaves prose at 2.06:1.
- * Picking whichever ink actually measures better lifts the worst case across 4000
- * random backgrounds from 2.06:1 to 4.00:1.
- *
- * 4.00 is still a shade under the 4.5 target, which is unavoidable with only two
- * inks to choose from — a mid-tone background is simply hostile to both.
- */
-const DEFAULTS = { ink: '#c095ff', bg: '#fcf6eb' };
-const INK_DARK = '#16151a';
-const INK_LIGHT = '#f4f0ea';
-const cInk = document.getElementById('cInk');
-const cBg  = document.getElementById('cBg');
-
-function luminance(hex) {
-  const v = [1, 3, 5].map(i => {
-    const c = parseInt(hex.substr(i, 2), 16) / 255;
-    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
-}
-
-function contrast(a, b) {
-  const la = luminance(a), lb = luminance(b);
-  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
-}
-
-function applyColours() {
-  const bg = cBg.value;
-  root.style.setProperty('--ink-structure', cInk.value);
-  root.style.setProperty('--color-bg', bg);
-  root.style.setProperty('--color-ink',
-    contrast(INK_DARK, bg) >= contrast(INK_LIGHT, bg) ? INK_DARK : INK_LIGHT);
-}
-
-cInk.addEventListener('input', applyColours);
-cBg.addEventListener('input', applyColours);
-
-document.getElementById('cReset').addEventListener('click', () => {
-  cInk.value = DEFAULTS.ink;
-  cBg.value = DEFAULTS.bg;
-  applyColours();
-});
+/* Logic lives in assets/js/theme.js, which the real pages get via nav.js. Imported
+   here too rather than duplicated, so the preview cannot drift from the site. */
 
 /* --- Darkroom: scroll -> --darkroom-t ------------------------------------ */
 

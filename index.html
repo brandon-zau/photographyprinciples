@@ -1,173 +1,48 @@
 <!DOCTYPE html>
 <html lang="en">
-  <head>
-    <script src="https://unpkg.com/three@0.87.1/build/three.js"></script>
-    <script src="https://unpkg.com/three@0.87.1/examples/js/controls/OrbitControls.js"></script>
-    <script src="https://unpkg.com/three@0.87.1/examples/js/loaders/GLTFLoader.js"></script>
-    <script src="http://cdnjs.cloudflare.com/ajax/libs/gsap/1.18.0/TweenMax.min.js"></script>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="A beginner's guide to the science of photography: light and exposure, composition, and telling a story with pictures." />
+  <title>Photography Principles</title>
+  <link rel="stylesheet" href="assets/css/base.css" />
+  <link rel="stylesheet" href="assets/css/components.css" />
+</head>
+<body>
 
-    <meta charset="utf-8" />
-    <meta name="description" content="..." />
-    <title>Photography Principles</title>
-    <link rel="stylesheet" href="assets/css/style1.css" />
-    <link rel="stylesheet" href="https://use.typekit.net/hkj4cvs.css" />
-    <div class="menu">
-      <h2>Photography Principles</h2>
-      <ul>
-        <li><a href="index.html">Home</a></li>
-        <li><a href="light-and-exposure.html">Light/Exposure</a></li>
-        <li><a href="composition.html">Composition</a></li>
-        <li><a href="story-and-narrative.html">Story/Narrative</a></li>
-        <li><a href="about.html">About & Credits</a></li>
-      </ul>
-    </div>
-  </head>
+<nav class="site-nav" id="site-nav"></nav>
 
-  <p>
-    Photography Principles is a website created by a photographer to provide a starting point for beginners to understand basic photography basics through a simple but compelling website interface. Head over to the different pages to explore more about photography!
-    </p>
-  
-  <p>
-    <body>
-      <script>
-        console.clear();
-      </script>
-      
-      <script>
-        const backgroundColor = 0xc095ff; 
-        ////////////////////////////////////////*/
-  
-        var renderCalls = [];
-        function render() {
-          requestAnimationFrame(render);
-          renderCalls.forEach((callback) => {
-            callback();
-          });
-        }
-        render();
-  
-        /*////////////////////////////////////////*/
-  
-        var scene = new THREE.Scene();
-  
-        var camera = new THREE.PerspectiveCamera(
-          50,
-          window.innerWidth / window.innerHeight,
-          0.1,
-          800
-        );
-        camera.position.set(0, 5, 5);
-  
-        var renderer = new THREE.WebGLRenderer({ antialias: true });
-        renderer.setPixelRatio(window.devicePixelRatio);
-        renderer.setSize(window.innerWidth, window.innerHeight);
-        renderer.setClearColor(backgroundColor); //0x );
-  
-        renderer.toneMapping = THREE.LinearToneMapping;
-        renderer.toneMappingExposure = Math.pow(0.94, 5.0);
-        renderer.shadowMap.enabled = true;
-        renderer.shadowMap.type = THREE.PCFShadowMap;
-  
-        window.addEventListener(
-          "resize",
-          function () {
-            camera.aspect = window.innerWidth / window.innerHeight;
-            camera.updateProjectionMatrix();
-            renderer.setSize(window.innerWidth, window.innerHeight);
-          },
-          false
-        );
-  
-        document.body.appendChild(renderer.domElement);
-  
-        function renderScene() {
-          renderer.render(scene, camera);
-        }
-        renderCalls.push(renderScene);
-  
-        /* ////////////////////////////////////////////////////////////////////////// */
-  
-        var controls = new THREE.OrbitControls(camera);
-  
-        controls.rotateSpeed = 0.3;
-        controls.zoomSpeed = 0.9;
-  
-        controls.minDistance = 5;
-        controls.maxDistance = 10;
-  
-        controls.minPolarAngle = 0; // radians
-        controls.maxPolarAngle = Math.PI / 2; // radians
-  
-        controls.enableDamping = true;
-        controls.dampingFactor = 0.05;
-  
-        renderCalls.push(function () {
-          controls.update();
-        });
-  
-        /* ////////////////////////////////////////////////////////////////////////// */
-  
-        var light = new THREE.PointLight(0xffffcc, 20, 200);
-        light.position.set(4, 30, -20);
-        scene.add(light);
-  
-        var light2 = new THREE.AmbientLight(0x20202a, 20, 100);
-        light2.position.set(30, -10, 30);
-        scene.add(light2);
-  
-        /* ////////////////////////////////////////////////////////////////////////// */
-  
-        var loader = new THREE.GLTFLoader();
-        loader.crossOrigin = true;
-        loader.load("assets/media/models/camera.gltf", function (data) {
-          var object = data.scene;
-  
-          TweenMax.from(object.position, 3, {
-            y: -3,
-            yoyo: true,
-            repeat: 0,
-            ease: "Power2.easeInOut",
-          });
-  
-          scene.add(object);
-        });
-      </script>
+<main class="container stagger">
 
+  <h1 style="--i:0">photography principles</h1>
 
-
-
-
-
-
-
-
-
-
-
-
-
-<!--       
-      <div class="container">
-        <p>
-          When learning the basics of photography, it can be hard to understand
-          the concepts of how a camera works without having a camera with you.
-          As a result, I want to build an interactive model that can help solve
-          this problem. Most of the other ways that photography is taught is
-          through big, scary books or paid courses that can be expensive. I want
-          to provide an introductory, but thorough resource that anybody with
-          internet can pick up. Building an interactive learning tool website
-          that will help teach the basics of photography through a fun and
-          interactive system. Currently, the younger generation is the golden
-          era of digital media with social media apps such as Instagram,
-          Snapchat, BeReal having emphasized on photos.
-        </p>
-      </div>
-
-      <div class="Dcontainer">
-        <canvas width="700" height="700">
-          <script type="module" src="3DTest.js"></script>
-        </canvas> -->
-      </div>
-    </body>
+  <p style="--i:1">
+    Photography Principles is a website created by a photographer to provide a
+    starting point for beginners to understand basic photography basics through a
+    simple but compelling website interface. Head over to the different pages to
+    explore more about photography!
   </p>
+
+  <p style="--i:2">
+    When learning the basics of photography, it can be hard to understand the
+    concepts of how a camera works without having a camera with you. As a result, I
+    want to build an interactive model that can help solve this problem. Most of the
+    other ways that photography is taught is through big, scary books or paid courses
+    that can be expensive. I want to provide an introductory, but thorough resource
+    that anybody with internet can pick up.
+  </p>
+
+  <div style="--i:3">
+    <h2>where to start</h2>
+    <ul>
+      <li><a href="light-and-exposure.html">light &amp; exposure</a> — aperture, shutter speed and ISO, and how they trade against each other.</li>
+      <li><a href="composition.html">composition</a> — how arranging what is in the frame decides what a viewer looks at.</li>
+      <li><a href="story-and-narrative.html">story &amp; narrative</a> — using photographs to tell something longer than one moment.</li>
+    </ul>
+  </div>
+
+</main>
+
+<script type="module" src="assets/js/nav.js"></script>
+</body>
 </html>
