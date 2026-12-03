@@ -2,70 +2,82 @@
  * darkroom.js — the scroll-driven "enter the darkroom" effect.
  *
  * PURPOSE
- * As the reader scrolls, the page fades from purple to black and a lightbulb
- * appears that can be clicked on and off. The page itself becomes a darkroom.
- * This is the strongest rhetorical device on the site: the medium enacts the
- * subject instead of just describing it.
+ * As the reader scrolls, a bounded section deepens from safelight red to near
+ * black. The page itself becomes a darkroom. This is the strongest rhetorical
+ * device on the site: the medium enacts the subject instead of describing it.
  *
  * WHAT THIS REPLACES
- * script.js and scriptC.js are byte-identical except for one threshold constant
- * (900 vs 2000). Both are currently broken in the same two ways:
- *   1. They end by calling .addEventListener on a `.navbar-toggle` that exists in
- *      no page in the repo  -> TypeError, every page, every load.
- *   2. They query `.audio-text` unguarded, which is null on light-and-exposure.html
- *      -> a second TypeError that fires even earlier on that page.
- * The audio hook is being dropped entirely (see DECISIONS.md), and the threshold
- * becomes a parameter so one file serves both pages.
+ * script.js and scriptC.js, deleted in Ticket 3. They were byte-identical except
+ * for one threshold constant (900 vs 2000), and both were broken in the same two
+ * ways: they ended by calling .addEventListener on a `.navbar-toggle` present in
+ * no page in the repo, and they queried `.audio-text` unguarded, which is null on
+ * light-and-exposure.html. Two TypeErrors on every load. The audio hook is dropped
+ * entirely (see DECISIONS.md).
  *
- * TICKET 7 (feature/darkroom-fix) fills this in, then deletes script.js + scriptC.js.
+ * THE SHAPE CHANGED IN TICKET 2b — DO NOT IMPLEMENT THE DEFAULTS BELOW AS WRITTEN.
+ * The design session replaced the whole-page purple->black fade with a bounded
+ * section, because fading the page light-to-dark forces the text dark-to-light and
+ * at the midpoint both are mid-gray and the text vanishes. The working version is
+ * in design/preview.html: set `--darkroom-t` (0.12..1) on the `.darkroom` element
+ * from its scroll position and let CSS color-mix do the rest. No body background
+ * writes, no colour interpolation in JS.
+ *
+ * TICKET 7 (feature/darkroom-fix) fills this in.
  */
 
 /**
- * Tunables. Thresholds differ per page because the pages differ in length —
- * that difference was the only reason two copies of this file ever existed.
+ * Tunables.
+ *
+ * No start/end colours here any more. The fade is expressed entirely in CSS —
+ * `.darkroom` mixes --color-dark into --color-safelight by --darkroom-t — so JS
+ * only has to report scroll progress. That also means the pickers recolour the
+ * darkroom for free, which a JS colour lerp would have broken.
  */
 export const DEFAULTS = Object.freeze({
-  threshold: 900,          // px of scroll over which the fade completes
-  startColor: '#c095ff',   // the site's purple
-  endColor: '#000000',     // full darkroom
-  easingPower: 2,          // >1 keeps it light longer, then drops off fast
+  // 0.12, not 0: near-white on pure safelight is 4.51:1, right on the AA line.
+  // A touch of darkness mixed in buys 5.43:1 without visibly dulling the neon.
+  minDarkness: 0.12,
+  maxDarkness: 1,
 });
 
 /**
- * Blend two hex colors.
- * @param {string} startColor - hex, e.g. '#c095ff'
- * @param {string} endColor   - hex, e.g. '#000000'
- * @param {number} progress   - 0..1
- * @returns {string} hex color
+ * Scroll progress of an element through the viewport, as 0..1.
+ * @param {DOMRect} rect - the section's bounding rect.
+ * @param {number} viewportHeight
+ * @returns {number} 0 when the section is just entering, 1 when it has left.
  */
-export function interpolateColor(startColor, endColor, progress) {
-  // TODO(Ticket 7): port the hex->rgb->lerp->hex helpers from script.js.
-  //   They are correct as written; they just live in a file that throws.
-  void startColor; void endColor; void progress;
-  return startColor;
+export function scrollProgress(rect, viewportHeight) {
+  // TODO(Ticket 7): (viewportHeight - rect.top) / (viewportHeight + rect.height),
+  //   clamped to DEFAULTS.minDarkness..maxDarkness. See design/preview.html.
+  void rect; void viewportHeight;
+  return DEFAULTS.minDarkness;
 }
 
 /**
  * Wire up the scroll listener.
- * @param {{threshold?: number, startColor?: string, endColor?: string}} [options]
+ * @param {{minDarkness?: number, maxDarkness?: number}} [options]
  * @returns {() => void} teardown function that removes the listener.
  */
 export function initDarkroom(options = {}) {
-  // TODO(Ticket 7): merge options over DEFAULTS.
-  // TODO(Ticket 7): bail quietly if .Room is absent so unconverted pages stay clean.
-  // TODO(Ticket 7): on scroll, compute progress, set body background, toggle
-  //   .entered on .Room, show/hide #lightbulb.
-  // TODO(Ticket 7): throttle with requestAnimationFrame — the current version runs
-  //   a full color conversion on every scroll event, which is wasteful.
-  // TODO(Ticket 7): respect prefers-reduced-motion.
+  // TODO(Ticket 7): bail quietly if .darkroom is absent so pages without one stay clean.
+  // TODO(Ticket 7): on scroll, set --darkroom-t on the section. Nothing else —
+  //   no body background writes, no class toggling for the colour itself.
+  // TODO(Ticket 7): also toggle .site-nav--over-dark when the section reaches the
+  //   nav, or the sticky bar floats over the darkroom in paper colour.
+  // TODO(Ticket 7): throttle with requestAnimationFrame; scroll fires many times
+  //   per frame and all but the last result is discarded.
+  // TODO(Ticket 7): skip entirely under prefers-reduced-motion — CSS already pins
+  //   --darkroom-t to 1 there, so JS must not fight it.
   void options;
   return () => {};
 }
 
 /**
  * The lightbulb the reader can switch on and off.
- * NOTE: #lightbulb is referenced by script.js and styled in style1.css, but the
- * element exists in NO html file. It has never once rendered. Ticket 7 adds it.
+ * NOTE: the 2023 site referenced #lightbulb in JS and styled it in CSS, but the
+ * element existed in NO html file. It has never once rendered. Both of those files
+ * are now deleted, so Ticket 7 builds it from scratch — as SVG with a pull string,
+ * per the design session, not as a 3D object.
  * @returns {void}
  */
 export function initLightbulb() {
