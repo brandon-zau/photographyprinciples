@@ -517,3 +517,120 @@ Headless Chrome against the real page confirms three.js r187 creates a canvas at
 **701×438** — non-zero, and exactly the 16:10 that `.scene-frame` specifies. That is
 the failure this design was most exposed to: a container that collapses takes the
 canvas with it silently, with no console error to find.
+
+---
+
+## Ticket 5 — the aperture scene
+
+The first scene that teaches rather than demonstrates that rendering works. Its job
+was fixed at scoping and everything below was judged against it:
+
+> A **smaller** f-number means a **wider** opening.
+
+### The 2023 camera model is parked, not rejected
+
+`assets/media/models/camera.gltf` survives from the first pass: 47 KB, self-contained,
+four meshes named `CameraMain`, `Lens`, `Button1`, `Button2` — which map neatly onto
+the hotspots in the design brainstorm. It was tempting to open with it.
+
+Two things stopped it, recorded here so the question isn't re-opened from scratch:
+
+1. **`copyright: NONE RECORDED`.** No licence, no author, generator only "Khronos
+   glTF Blender I/O." For a graded submission the provenance has to be established
+   before it can ship, and I can't establish it.
+2. **There is no viewfinder geometry.** The central idea from the design session —
+   click the viewfinder, zoom in — has nothing to click. It would need a faked
+   invisible hotspot over a camera that doesn't have the part.
+
+There is also a cost: `GLTFLoader` is not in the core build, and it imports a bare
+`"three"`, so any glTF work forces an importmap plus ~169 KB of vendored addons. If
+the camera hub is ever revived, building it procedurally avoids all three problems
+and matches the flat ink style by construction.
+
+### The geometry is solved, not eyeballed
+
+The plan said `ANGLE_OPEN` and `ANGLE_CLOSED` would be calibrated visually. They
+aren't, and that turned out to matter.
+
+Each blade is a disc pinned at a pivot on a ring of radius *R*, with its centre offset
+*c* from that pivot. The distance from the optical axis to a blade centre is just the
+law of cosines:
+
+```
+d(α)² = R² + c² + 2Rc·cos α
+```
+
+and the opening radius is `d(α) − bladeRadius`. Inverting it gives the exact angle for
+a wanted opening, so blade positions are driven by real f-stops instead of tuned until
+they look about right. Round-trip error is 2.22e-16, and the angle is strictly
+monotonic across all nine stops (32.3° at f/1.4 to 126.2° at f/22).
+
+The same source of truth drives the blur on the photograph and the light readout, so
+mechanism, consequence and number can never disagree on screen.
+
+Blade travel is driven by aperture **diameter** (1/N), not by the slider index. The
+movement is therefore large at the wide end and almost nothing past f/8, which is how
+a lens actually behaves — a detail that costs one line and makes the scene honest.
+
+### Two rendering bugs that no test would have caught
+
+Both were aesthetic failures with correct underlying maths, which is exactly the risk
+the plan flagged.
+
+**The iris was not concentric with its barrel.** I checked the rig numerically first:
+blade centroid at −3.45e-16, all nine blades at distance 3.6437 from the axis. The rig
+was exact. The cause was perspective — the mask sat at z = 0.40 and the blades at
+z = 0, and under a tilted camera two coplanar-looking things at different depths
+project to different centres. Fixed by keeping everything in one plane and ordering
+the draws with `renderOrder` instead, which removes the problem rather than shrinking
+it. Blade depth stagger dropped from 0.02 to 0.012 for the same reason.
+
+**`renderOrder` alone did not work.** three.js splits each frame into an opaque pass
+and a transparent pass, and `renderOrder` only sorts *within* a pass. The blade
+outlines are drawn at 0.9 opacity, which makes them transparent, so an opaque mask at
+`renderOrder: 10` was still drawn first and the outlines sprawled across the whole
+frame. Marking the mask transparent puts it in the same pass, where its order finally
+wins. Worth remembering: in three.js, transparency is a scheduling decision as much as
+a visual one.
+
+### The blades are washed, not paper
+
+The plan predicted this and named the fallback: paper-filled blades on a paper page are
+defined only by their outlines, and wherever the photograph behind them is light — a
+white wall, a bright sky — the edge of the opening vanishes. The first render confirmed
+it exactly.
+
+Blades now carry a 12% ink wash. They still occlude completely, which is the
+requirement, but they stay legible against both paper and photograph.
+
+This forced a small generalisation in `scene-setup.js`. `--wash` is a CSS
+`color-mix()`, and `getComputedStyle` hands that back as literal text, which
+`THREE.Color` cannot parse. So material tracking now accepts either a token name or a
+function returning a colour, and the wash is recomputed by lerping the two tokens it is
+built from — which means it still follows both colour pickers.
+
+### Wide open has to look wide open
+
+`maxOpening` started at 2.6 against a barrel of 3.2. At f/1.4 the opening swallowed the
+barrel and the nine plates disappeared, so the widest aperture read as *no iris at all*
+— the opposite of the lesson. Pulled back to 2.2 so the plates stay visible even fully
+open. The scene's one job beat the realism.
+
+### Verification
+
+Pure functions in node: `relativeLight(1.4) = 1`, `relativeLight(2.8) = 0.25`,
+`bladeOpening` exact at both endpoints, blade angle monotonic across all nine stops.
+
+Headless Chrome against the real page: canvas 741×463 (16:10) on a laptop width and
+445×333 (4:3) below 640px, `aria-hidden="true"`, f/1.4 reporting "100% of the light at
+f/1.4" with 14px of blur and f/22 reporting "1/247 of the light at f/1.4" with none,
+`themechange` recolouring outlines and fills independently, and no errors.
+
+No request leaves the page: the only external URLs anywhere in the site are content
+links and a typeface credit.
+
+### Noted, honestly
+
+f/2 computes to 49% rather than a clean 50%. The real stop is √2 and photographers
+write it 1.4, so the printed labels carry about 1% of rounding. The readout uses the
+labels, because those are what a beginner will see on a lens barrel.

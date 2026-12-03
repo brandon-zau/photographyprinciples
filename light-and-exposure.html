@@ -46,14 +46,26 @@
     </p>
 
     <div class="scene-frame" id="aperture-scene">
-      <!-- TODO(Ticket 5): the real aperture blades mount here, over a photograph.
-           Until then this frame holds a smoke test proving the renderer works. -->
+      <img class="aperture-demo__photo" id="aperture-photo"
+           src="assets/media/photos/_AAA5214-1600.jpg" alt="" />
+      <!-- the iris renders into a canvas appended here by scene-setup.js -->
     </div>
+
+    <div class="scene-controls">
+      <label for="fstop">aperture</label>
+      <input type="range" id="fstop" min="0" max="8" step="1" value="2"
+             aria-describedby="fstop-readout" />
+      <span class="scene-controls__readout" id="fstop-readout">f/2.8</span>
+      <!-- aria-live so a screen-reader user hears the consequence while dragging,
+           rather than only the f-number the slider already announces. -->
+      <span class="scene-controls__light" id="fstop-light" aria-live="polite"></span>
+    </div>
+
     <p class="caption">
-      A placeholder shape, drawn the way every 3D scene on this site will be: flat
-      fill, ink outline, no lighting. Change the ink colour in the nav and it follows.
+      Drag toward f/1.4 and the blades swing open — more light, and less of the scene
+      in focus. Drag toward f/22 and they close down. The number gets bigger as the
+      hole gets smaller, which is the part worth remembering.
     </p>
-  </div>
 
   <div style="--i:4">
     <h2>shutter speed</h2>
@@ -90,31 +102,16 @@
 <script type="module" src="assets/js/nav.js"></script>
 
 <script type="module">
-  /*
-   * TICKET 4 SMOKE TEST — replaced by aperture.js in Ticket 5.
-   *
-   * Exists to prove four things that are each silent when broken: the container
-   * has non-zero height, the canvas is transparent, resize is handled, and the
-   * colour pickers reach the 3D. A nine-sided prism because the aperture has nine
-   * blades, so this is roughly the shape the real scene starts from.
-   */
-  import { createScene, THREE } from './assets/js/lib/scene-setup.js';
+  import { initApertureScene } from './assets/js/scenes/aperture.js';
 
   const container = document.getElementById('aperture-scene');
-  if (container) {
-    const ctx = createScene(container, { fov: 40 });
-    ctx.camera.position.set(0, 2.5, 9);
-    ctx.camera.lookAt(0, 0, 0);
-
-    const ring = ctx.flatObject(new THREE.CylinderGeometry(3, 3, 0.5, 9), 0.25);
-    ctx.scene.add(ring);
-
-    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduce) {
-      ring.rotation.set(0.35, 0.4, 0);   // a fixed, legible angle instead of motion
-    } else {
-      ctx.onFrame((dt) => { ring.rotation.y += dt * 0.35; });
-    }
+  const slider = document.getElementById('fstop');
+  if (container && slider) {
+    initApertureScene(container, slider, {
+      fStopEl: document.getElementById('fstop-readout'),
+      lightEl: document.getElementById('fstop-light'),
+      photoEl: document.getElementById('aperture-photo'),
+    });
   }
 </script>
 </body>

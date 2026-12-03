@@ -221,7 +221,23 @@ blockquote a:hover {
   position: relative;
 }
 
-.scene-frame canvas { width: 100%; height: 100%; display: block; }
+/*
+ * The canvas and the photograph OVERLAY each other rather than stacking. The scene
+ * renders a paper-coloured mask with a hole in it, so the photograph shows only
+ * through the aperture — which is the entire illusion. In normal flow they would sit
+ * one above the other and the effect would be nothing at all.
+ */
+.scene-frame > canvas,
+.scene-frame > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* The canvas is appended after the image, so it paints on top. */
+.scene-frame > canvas { z-index: 1; }
 
 @media (max-width: 640px) {
   .scene-frame { aspect-ratio: 4 / 3; }
@@ -240,12 +256,20 @@ blockquote a:hover {
  * the image edges inward and the frame shows through as a pale halo.
  */
 .aperture-demo__photo {
-  width: 100%;
-  height: 100%;
   object-fit: cover;
+  /* Scaled up slightly so the blur bleeds past the crop; otherwise blurring pulls
+     the image edges inward and the frame shows through as a pale halo. */
   transform: scale(1.06);
   filter: blur(var(--aperture-blur, 0px));
   transition: filter .12s linear;
+}
+
+/* The light readout under the slider: a second consequence of the same number. */
+.scene-controls__light {
+  flex-basis: 100%;
+  font-size: var(--size-caption);
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
 }
 
 /* ---------------------------------------------------------------------------
