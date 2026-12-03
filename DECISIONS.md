@@ -133,3 +133,264 @@ New JavaScript and CSS files were created as documented stubs rather than left f
 later: each states its purpose, its exports, and carries `TODO` markers naming the
 ticket that fills it in. The intent is that the shape of the finished project is
 legible before it is built.
+
+---
+
+## 2026-12-02 — Ticket 2b: design session
+
+Raw thinking in `design/brainstorm.md`. Conclusions here.
+
+### Palette: eggshell base, the original purple as accent, neon red as safelight
+
+The 2023 site was purple-on-purple. The base becomes an eggshell off-white
+(`#f7f4ef`) so that 87 photographs can be the centerpiece instead of competing with
+the page. The brief was "minimalist, clean, human — Apple-adjacent," with **no
+gradients**, which is recorded as a constraint rather than a preference: every fill
+on the site is flat.
+
+| Token | Value | Role |
+|---|---|---|
+| `--color-bg` | `#f7f4ef` | page |
+| `--color-ink` | `#16151a` | body text (16.6:1) |
+| `--color-accent` | `#c095ff` | the original site purple |
+| `--color-accent-ink` | `#c095ff` | purple where it carries text |
+| `--color-safelight` | `#de2635` | darkroom background, glow |
+| `--color-safelight-ink` | `#b81f2b` | the same red for small text on eggshell |
+| `--color-dark` | `#121011` | darkroom floor |
+
+### The deep red is the safelight
+
+The second accent is not decoration. Red is the one color photographic paper barely
+responds to, which is why darkrooms are lit with it. The accent and the subject are
+the same thing. This is the cheapest rhetorical move on the site — it costs nothing
+and it is the kind of choice the reflection memo exists to discuss.
+
+### REVERSAL — the purple stays `#c095ff` despite failing contrast
+
+During the session the purple was replaced with a darker `#6d3bd4`, because
+`#c095ff` measures **2.13:1** against eggshell — far under the 4.5:1 floor for text,
+and genuinely hard to read as a link.
+
+Brandon overruled this: the original purple is the site's identity and matters more
+than the ratio. It goes back everywhere, including inline links and the small
+uppercase labels, which will read washed out. The darker value survives as a
+documented one-line swap in `base.css` if the look is ever judged worse than the
+cost.
+
+Recorded because the memo should be able to discuss a case where an identity
+decision and an accessibility measurement pointed opposite ways, and identity won
+knowingly rather than by accident.
+
+### REVERSAL — depth of field gets a real blur after all
+
+The scoping session ruled out optical blur: real bokeh needs `EffectComposer` +
+`BokehPass`, which is open-ended work, so depth of field was going to be a diagram —
+a shaded band marking what stays sharp.
+
+That reasoning was entirely about **cost**, and it does not survive contact with the
+cheaper option. A 2D `filter: blur()` on a photograph behind the aperture costs
+essentially nothing and is immediately legible to a beginner. The diagram idea is
+kept for the focus band; the blur is added alongside it.
+
+The blur is driven by aperture **diameter** (`1/N`), not by slider position, so the
+curve is steep at the wide end and nearly flat past f/8 — which is how it behaves in
+reality. Getting that for free was an argument for doing it properly.
+
+### Darkroom: a bounded section, not a whole-page fade
+
+The 2023 effect animated the whole page background. That has a failure mode which
+testing the endpoints never catches: if the background runs eggshell → black, the
+text must run black → eggshell, and at the midpoint both are mid-gray and the text
+disappears.
+
+So the darkroom is now its own full-height section behind a hard boundary. Text
+inside is always light and never animates; only the background moves, safelight red
+→ near-black. There is no midpoint to fail, and scroll-up reverses for free because
+the only state is scroll position.
+
+Two legibility findings came out of actually measuring the fade rather than eyeballing
+its ends:
+
+- Near-white text on *pure* `#de2635` is 4.51:1 — on the line. The fade therefore
+  starts at `--darkroom-t: 0.12` instead of 0, which buys 5.43:1 without visibly
+  dulling the neon.
+- Purple links inside the darkroom measure **2.44:1 at the top of the fade** and only
+  clear 4.5:1 past the midpoint. Darkroom links are now near-white glyphs with a
+  purple underline: the accent stays visible, the text stays legible at every value
+  of `--darkroom-t`.
+
+`prefers-reduced-motion` renders the section already dark, with no scroll-driven
+change.
+
+### 3D scope: flat camera hub, real viewfinder framing
+
+The session opened up a much larger idea — a 3D cartoon camera as the landing page,
+with clickable hotspots, zooming into the viewfinder to enter a lesson. Costed
+honestly it was four separate 3D builds against a budget already ~1.5 h over its
+5-hour ceiling, and a camera that looks *intentional* rather than unfinished is where
+the hours disappear.
+
+Chosen instead:
+
+- **Camera hub → flat SVG** with clickable hotspots.
+- **Viewfinder → CSS and SVG chrome** over ordinary scrollable HTML. This needed no
+  3D at all, and keeping it as real HTML means the text stays selectable, searchable
+  and accessible — all of which a canvas would destroy.
+- **The two three.js scenes stay aperture blades + focal length**, the ones that
+  clear the bar set at scoping: teach something text teaches badly.
+
+Roughly 90% of the intended experience for roughly 25% of the cost. The pull-string
+lightbulb is deferred, not dead — SVG plus a CSS transform if time appears.
+
+### Scenes sit inline, not full-bleed
+
+`.scene-frame` is an inline figure in the content column at `aspect-ratio: 16 / 10`,
+dropping to `4 / 3` under 640px. Full-bleed was rejected because the viewfinder chrome
+already does the immersive work and edge-to-edge 3D would compete with the
+photographs.
+
+The explicit `aspect-ratio` is load-bearing, not cosmetic: `scene-setup.js` sizes the
+renderer to its container, so a container that collapses to zero height takes the
+canvas with it silently.
+
+### Typeface: keep Inter, drop Typekit
+
+The 2023 site used Inter, served from Adobe Typekit on all five pages. The typeface is
+kept; the delivery is not. Typekit is a CDN, and the site has to survive a classroom
+demo with no wifi.
+
+This project already has a cautionary case: the 2023 build pulled GSAP over `http://`,
+which any HTTPS host blocks as mixed content — invisible locally, fatal in production.
+A webfont fails more softly than a script, but it fails on the same wire.
+
+Inter is now self-hosted in `vendor/fonts/` as two woff2 subsets (latin, latin-ext),
+133 KB total. They are variable fonts, so one file per subset covers every weight
+rather than one download per weight. `font-display: swap` means text renders in the
+system fallback immediately. Licence is SIL OFL 1.1 — `vendor/fonts/OFL.txt` is
+committed and Inter needs crediting on the About & Credits page.
+
+### A preview page, not a rebuilt module page
+
+The session's output is `design/preview.html`, which exercises every component on one
+screen. `composition.html` was the intended target but is structurally broken — an
+empty `<head></head>` with the entire nav nested inside it, a stray `</class>`, and
+unbalanced tags. Rebuilding it is Ticket 3 work, and doing it badly under time
+pressure would have produced a worse page and a worse decision record.
+
+`style1.css` remains the live stylesheet for the four real pages until Ticket 3 swaps
+them over.
+
+### First photograph committed
+
+`assets/media/photos/_AAA5214-1600.jpg` — 1600px, 268 KB, resized from the gitignored
+original with `sips` (built into macOS, so no new dependency). Nikon D750, 35 mm,
+f/1.8, 1/320 s, ISO 640, read from the file's own metadata rather than recalled. It is
+the widest-aperture landscape frame in the set, which is why it is the one behind the
+aperture demo.
+
+---
+
+## 2026-12-02 — Ticket 2b revision: adopting a reference design language
+
+The first pass was judged clean but lifeless — "no whimsy." Brandon supplied a
+reference he rates about five times better: Simon Rosbach's *Timeline · months*
+(2026), with the instruction to use it as a guiding light rather than copy it.
+
+### The diagnosis: it is a duotone, and ours was not
+
+Worth recording precisely, because the gap turned out to be one decision rather
+than a hundred small ones.
+
+The reference sets `--ink:#F78216` on `--bg:#FCF6EB`, and that single color draws
+everything — text, hairlines, borders, dots, brackets. Its `--ink-soft` and
+`--line` are not separate colors; they are the same orange at 60% and 35% alpha.
+Measured, that ink sits at **2.39:1** against its background. It is deliberately
+washed out, and that is where the lightness comes from.
+
+`#c095ff` on eggshell measures **2.13:1** — essentially the same relationship. The
+purple Brandon had insisted on keeping was always the correct value to be that ink.
+The first pass used it as trim on a conventional high-contrast page (16.6:1 body
+text), which is exactly why it read as tasteful instead of playful.
+
+So the fix was not "add decoration." It was to let one color do all the structural
+work.
+
+### Duotone chrome, readable prose
+
+The reference carries almost no prose — it is labels, numbers and photographs. This
+site explains things to beginners in paragraphs, and 2.1:1 body text is a genuine
+barrier for exactly that reader.
+
+Chosen split: **all chrome duotone, prose dark.** Every border, hairline, caption,
+label, heading and piece of UI draws from `--ink-structure` or its alpha ramp; only
+body copy uses `--color-ink`. Roughly 80% of the reference's look, with the pages
+still teachable.
+
+The ramp is written as `color-mix(in srgb, var(--ink-structure) 60%, transparent)`
+rather than fixed `rgba()` values. That detail matters: the color pickers rewrite
+`--ink-structure` at runtime, and hard-coded rgba would not follow it.
+
+### Type: Inter kept, scale flattened
+
+The reference's `h1` is 15px and its body is 13px — effectively no scale at all, and
+that flatness is a large part of its character. Inter stays (Brandon's earlier call
+stands), but the scale collapses: body 17px → 15px, `h1` from a 36–52px clamp down
+to 24px, headings from weight 600 to 500.
+
+Letter-spacing flips sign, from −0.025em to **+0.02em**. The first pass tightened
+large display type; the reference opens small type up. At these sizes the reference
+is right.
+
+Nav and labels go lowercase and terse — `light` · `composition` · `camera` · `story`.
+
+Monospace is kept in exactly two places, EXIF strings and the f-stop readout, where
+tabular figures stop numbers jittering as they change. It is doing work there, not
+styling.
+
+### One easing curve
+
+`--ease: cubic-bezier(.2,.8,.2,1)`, the reference's curve, now used by every
+transition on the site. The first pass had three ad-hoc timings. A single curve is
+most of why motion reads as one page rather than several.
+
+### The four borrowed behaviours
+
+- **Staggered reveals** — `animation-delay: calc(var(--i) * 45ms)`. Where most of
+  the reference's charm actually lives, for a handful of lines.
+- **Outline on hover** — `outline: 2px solid` rather than a color or opacity shift,
+  so the photograph itself is never altered.
+- **Live ink/paper pickers** — two color inputs that recolor the page. On a
+  photography site this stops being a gimmick: it demonstrates that color is read in
+  context, which is the Composition module's subject.
+- **Scattered stacks** — photos in rotated, offset piles that straighten and fan out
+  on hover, carrying the reference's warm brown shadow `rgba(90,45,15,.18)` instead
+  of a black one. Black shadows on a warm background read as dirt.
+
+Eight photographs were resized out of gitignored `media/` with `sips` to feed them.
+
+### A measurement that changed the implementation
+
+The pickers need prose to stay readable at any chosen background, since prose here
+is not duotone. The obvious rule — a luminance threshold, "light background gets
+dark ink" — is wrong in the middle. A `#c095ff` background falls just under the
+threshold, takes the light ink, and leaves body text at **2.06:1**.
+
+Choosing whichever ink *measures* better against the background instead lifts the
+worst case across 4000 random backgrounds from 2.06:1 to **4.00:1**. Still a shade
+under target, which is unavoidable with two inks: a mid-tone background is hostile
+to both.
+
+Recorded because the first implementation looked obviously correct and was not, and
+only measuring it showed the difference.
+
+### Taken from the reference, and refused
+
+| Refused | Why |
+|---|---|
+| `html,body{overflow:hidden}` + fixed-viewport tab views | The darkroom effect is scroll-driven and the modules are prose. This would break both. |
+| 13px monospace body text | The reference has almost no prose to read. This site is mostly prose. |
+| IBM Plex Mono embedded as base64 | ~40 KB per weight inline, and Inter is already self-hosted. |
+| The orange | The purple is the site's identity. |
+
+The reference is credited here and belongs in the About & Credits page: Simon
+Rosbach, *Timeline · months*, 2026.

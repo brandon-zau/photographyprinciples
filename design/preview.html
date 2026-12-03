@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Design preview — Ticket 2b</title>
+  <link rel="stylesheet" href="../assets/css/base.css" />
+  <link rel="stylesheet" href="../assets/css/components.css" />
+</head>
+<body>
+
+<nav class="site-nav">
+  <div class="site-nav__inner">
+    <a class="site-nav__brand" href="#">photography principles</a>
+    <a class="site-nav__link" href="#">light</a>
+    <a class="site-nav__link" href="#" aria-current="page">composition</a>
+    <a class="site-nav__link" href="#">camera</a>
+    <a class="site-nav__link" href="#">story</a>
+
+    <div class="pickers">
+      <label>ink <input type="color" id="cInk" value="#c095ff" aria-label="ink colour" /></label>
+      <label>paper <input type="color" id="cBg" value="#fcf6eb" aria-label="background colour" /></label>
+      <button id="cReset" title="back to the original colours">reset</button>
+    </div>
+  </div>
+</nav>
+
+<main class="container stagger">
+
+  <h1 style="--i:0">composition</h1>
+
+  <div class="takeaway" style="--i:1">
+    <span class="takeaway__label">what you'll come away with</span>
+    <p class="takeaway__text">Where you put things in the frame decides what a
+      viewer looks at first — and you control that, not the scene.</p>
+  </div>
+
+  <p style="--i:2">Every photograph is a decision about what to leave out. The edge
+    of the frame is the most powerful tool you have, and it is the one beginners
+    forget they are holding.</p>
+
+  <p style="--i:3" class="caption">Those two circles up in the corner recolour this
+    whole page. Try them — a photograph never looks the same against two different
+    walls, and neither does a page. That is the lesson, not the trick.</p>
+
+  <div style="--i:4">
+    <h2>looking through the finder</h2>
+
+    <div class="viewfinder">
+      <span class="viewfinder__corner" aria-hidden="true"></span>
+      <span class="viewfinder__corner" aria-hidden="true"></span>
+      <span class="viewfinder__corner" aria-hidden="true"></span>
+      <span class="viewfinder__corner" aria-hidden="true"></span>
+
+      <svg class="viewfinder__grid" viewBox="0 0 90 60" preserveAspectRatio="none" aria-hidden="true">
+        <line x1="30" y1="0" x2="30" y2="60" /><line x1="60" y1="0" x2="60" y2="60" />
+        <line x1="0" y1="20" x2="90" y2="20" /><line x1="0" y1="40" x2="90" y2="40" />
+      </svg>
+
+      <p>The grid is not a rule. It is a reminder that the centre is a choice you
+        have to make on purpose, rather than the place things end up by default.</p>
+      <p>Put your subject on a line, then move it off and see which version you
+        actually prefer. Most of composition is that experiment, repeated.</p>
+
+      <div class="viewfinder__readout">
+        <span>f/1.8</span><span>1/320</span><span>ISO 640</span><span>AWB</span>
+      </div>
+    </div>
+  </div>
+
+  <div style="--i:5">
+    <h2>try the aperture</h2>
+
+    <p>Drag toward <strong>f/1.4</strong> and the background softens. Drag toward
+      <strong>f/22</strong> and it sharpens. Notice that the <em>smaller</em> number
+      is the <em>wider</em> opening — that inversion is the thing worth remembering.</p>
+
+    <div class="scene-frame">
+      <!-- Ticket 5 mounts the three.js blades over this photograph. The photo is
+           the consequence of aperture; the blades will be the mechanism. -->
+      <img class="aperture-demo__photo" id="aperture-photo"
+           src="../assets/media/photos/_AAA5214-1600.jpg" alt="" />
+    </div>
+
+    <div class="scene-controls">
+      <label for="fstop">aperture</label>
+      <input type="range" id="fstop" min="0" max="8" step="1" value="4"
+             aria-describedby="fstop-readout" />
+      <span class="scene-controls__readout" id="fstop-readout">f/5.6</span>
+    </div>
+  </div>
+
+  <div style="--i:6">
+    <h2>from the archive</h2>
+    <p>Hover a pile and it straightens and fans out.</p>
+
+    <div class="stacks">
+      <div class="stack" style="--cr:-2.5deg">
+        <div class="stack__cards">
+          <img src="../assets/media/photos/_DSC5670-900.jpg" alt="" />
+          <img src="../assets/media/photos/_DSC3577-900.jpg" alt="" />
+          <img src="../assets/media/photos/_DSC9400-900.jpg" alt="" />
+        </div>
+        <span class="stack__name">community</span>
+        <span class="stack__meta">3 frames · 112–170 mm</span>
+      </div>
+
+      <div class="stack" style="--cr:1.8deg">
+        <div class="stack__cards">
+          <img src="../assets/media/photos/_DSC5315-900.jpg" alt="" />
+          <img src="../assets/media/photos/_DSC4846-900.jpg" alt="" />
+          <img src="../assets/media/photos/_DSC0158-900.jpg" alt="" />
+        </div>
+        <span class="stack__name">moments</span>
+        <span class="stack__meta">3 frames · f/2.8</span>
+      </div>
+
+      <div class="stack" style="--cr:-1.2deg">
+        <div class="stack__cards">
+          <img src="../assets/media/photos/_R001862_-900.jpg" alt="" />
+          <img src="../assets/media/photos/20240202-BoysBasketballMenlo-bzau-23-900.jpg" alt="" />
+          <img src="../assets/media/photos/_AAA5214-1600.jpg" alt="" />
+        </div>
+        <span class="stack__name">action</span>
+        <span class="stack__meta">3 frames · 18–116 mm</span>
+      </div>
+    </div>
+  </div>
+
+  <figure class="photo-figure" style="--i:7">
+    <img src="../assets/media/photos/_AAA5214-1600.jpg" alt="" />
+    <figcaption>The same frame, unmodified. Shot wide open, which is why the
+      background falls away on its own.
+      <span class="photo-figure__exif">Nikon D750 · 35 mm · f/1.8 · 1/320 s · ISO 640</span>
+    </figcaption>
+  </figure>
+
+  <div class="try-this" style="--i:8">
+    <span class="try-this__label">try this</span>
+    <p>Shoot the same subject three times: dead centre, on a third, and half out
+      of frame. Look at them side by side before you decide which rule you believe.</p>
+  </div>
+
+</main>
+
+<section class="darkroom">
+  <div class="container">
+    <h2>the darkroom</h2>
+    <p>The safelight is on. As you scroll, it deepens toward black — the text never
+      changes colour, so there is no midpoint where it disappears.</p>
+    <p>Red is the one colour photographic paper barely responds to. That is why a
+      darkroom is red, and why <a href="#">this red</a> is the site's second accent
+      rather than an arbitrary choice.</p>
+    <p class="caption">Caption-weight text, inside the darkroom.</p>
+  </div>
+</section>
+
+<script>
+/* ---------------------------------------------------------------------------
+   PREVIEW-ONLY SCRIPT
+   Stand-in for darkroom.js (Ticket 7) and aperture.js (Ticket 5). Inline on
+   purpose: this file is a design sketch, not a page that ships.
+   --------------------------------------------------------------------------- */
+
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const root = document.documentElement;
+
+/* --- Aperture: slider -> CSS blur ---------------------------------------- */
+
+const F_STOPS = [1.4, 2, 2.8, 4, 5.6, 8, 11, 16, 22];
+const MAX_BLUR = 14;   // px, at f/1.4
+
+const slider  = document.getElementById('fstop');
+const readout = document.getElementById('fstop-readout');
+const photo   = document.getElementById('aperture-photo');
+
+/* Blur tracks aperture DIAMETER, which goes as 1/N — not the slider index.
+   Driving it off the physics means the curve is steep at the wide end and almost
+   flat past f/8, which is exactly how it behaves in real life. */
+function blurFor(fStop) {
+  const widest = 1 / F_STOPS[0];
+  const narrowest = 1 / F_STOPS[F_STOPS.length - 1];
+  return ((1 / fStop - narrowest) / (widest - narrowest) * MAX_BLUR).toFixed(2);
+}
+
+function updateAperture() {
+  const fStop = F_STOPS[Number(slider.value)];
+  photo.style.setProperty('--aperture-blur', blurFor(fStop) + 'px');
+  readout.textContent = 'f/' + fStop;
+}
+
+slider.addEventListener('input', updateAperture);
+updateAperture();
+
+/* --- Colour pickers ------------------------------------------------------ */
+
+/*
+ * The reference can recolour freely because it is a pure duotone — one ink on one
+ * paper, and if both move the relationship holds. This page keeps prose dark so it
+ * stays readable, which means a dark paper colour would leave the copy invisible.
+ *
+ * So: compute the chosen background's relative luminance (the WCAG formula) and
+ * flip the prose ink between near-black and near-white.
+ *
+ * The obvious rule — "light background gets dark ink" via a luminance threshold —
+ * is wrong, and measurably so. It fails in the middle: a #c095ff background lands
+ * just under the threshold, takes the LIGHT ink, and leaves prose at 2.06:1.
+ * Picking whichever ink actually measures better lifts the worst case across 4000
+ * random backgrounds from 2.06:1 to 4.00:1.
+ *
+ * 4.00 is still a shade under the 4.5 target, which is unavoidable with only two
+ * inks to choose from — a mid-tone background is simply hostile to both.
+ */
+const DEFAULTS = { ink: '#c095ff', bg: '#fcf6eb' };
+const INK_DARK = '#16151a';
+const INK_LIGHT = '#f4f0ea';
+const cInk = document.getElementById('cInk');
+const cBg  = document.getElementById('cBg');
+
+function luminance(hex) {
+  const v = [1, 3, 5].map(i => {
+    const c = parseInt(hex.substr(i, 2), 16) / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
+}
+
+function contrast(a, b) {
+  const la = luminance(a), lb = luminance(b);
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+}
+
+function applyColours() {
+  const bg = cBg.value;
+  root.style.setProperty('--ink-structure', cInk.value);
+  root.style.setProperty('--color-bg', bg);
+  root.style.setProperty('--color-ink',
+    contrast(INK_DARK, bg) >= contrast(INK_LIGHT, bg) ? INK_DARK : INK_LIGHT);
+}
+
+cInk.addEventListener('input', applyColours);
+cBg.addEventListener('input', applyColours);
+
+document.getElementById('cReset').addEventListener('click', () => {
+  cInk.value = DEFAULTS.ink;
+  cBg.value = DEFAULTS.bg;
+  applyColours();
+});
+
+/* --- Darkroom: scroll -> --darkroom-t ------------------------------------ */
+
+const dr  = document.querySelector('.darkroom');
+const nav = document.querySelector('.site-nav');
+
+if (!reduce) {
+  let queued = false;
+
+  const update = () => {
+    queued = false;
+    const r = dr.getBoundingClientRect();
+    // 0.12 floor, not 0: near-white on pure safelight is 4.51:1, right on the
+    // line. See the .darkroom comment in components.css.
+    const t = (innerHeight - r.top) / (innerHeight + r.height);
+    dr.style.setProperty('--darkroom-t', Math.min(1, Math.max(0.12, t)).toFixed(3));
+
+    // Sticky eggshell bar over a black section reads as a bug. Join the room.
+    nav.classList.toggle('site-nav--over-dark', r.top <= nav.offsetHeight);
+  };
+
+  // rAF-throttled: the naive version recomputes on every scroll event, many times
+  // per frame, and all but one result is thrown away.
+  const onScroll = () => { if (!queued) { queued = true; requestAnimationFrame(update); } };
+
+  addEventListener('scroll', onScroll, { passive: true });
+  addEventListener('resize', onScroll);
+  update();
+}
+</script>
+
+</body>
+</html>

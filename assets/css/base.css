@@ -1,29 +1,285 @@
 /*
  * base.css — reset, color tokens, and the type scale.
  *
- * PURPOSE
- * Everything that is true site-wide. Component styles live in components.css.
- * The split exists so the Ticket 2 design session can rework the palette and type
- * here without risking the nav and figure layouts.
+ * DESIGN LANGUAGE (Ticket 2b revision)
+ * Modelled on a reference Brandon admires: Simon Rosbach's "Timeline · months".
+ * The thing that gives that page its character is that it is a DUOTONE — one ink
+ * color on one background, and that single color draws everything: text, hairlines,
+ * borders, dots, brackets. Its "soft" and "line" values are not separate colors,
+ * they are the same ink at 60% and 35% alpha. It sits at ~2.4:1 on purpose.
  *
- * TICKET 3 (feature/site-shell) fills this in, informed by the Ticket 2 session.
- * Until then style1.css is still the live stylesheet.
+ * #c095ff on this eggshell measures 2.13:1 — almost exactly the same relationship.
+ * The purple was always the right value to be that ink; the first attempt used it
+ * as trim on a conventional high-contrast page, which is why it read as tasteful
+ * rather than playful.
  *
- * BUGS IN style1.css TO FIX WHEN PORTING — do not copy these across:
- *   - `p { line-height: 12 }` near the top. Unitless 12 = 12x the font size. It is
- *     only survivable because a second `p` rule further down overrides it.
- *   - `p`, `a`, `.container`, `.text-block` and `.overlay` are each declared TWICE
- *     with conflicting values. Whichever wins, wins by accident of source order.
- *   - `.theDarkRoom { margin-top: 850px }` hard-codes a layout assumption.
- *   - `.quote { height: flex }` is not a valid value and does nothing.
+ * WHERE WE DIVERGE, DELIBERATELY
+ * The reference carries almost no prose. This site teaches beginners in paragraphs,
+ * so body text stays dark and readable while ALL chrome goes duotone. See
+ * DECISIONS.md for the full reasoning.
+ *
+ * NO GRADIENTS. Flat fills only.
  */
 
-/* TODO(Ticket 3): CSS custom properties for the palette. The Ticket 2 session
-   decides whether the purple survives; keep it behind a token either way. */
-:root {
-  /* --color-bg, --color-ink, --color-accent, --color-darkroom ... */
+/* ---------------------------------------------------------------------------
+   0. FONT — Inter, self-hosted.
+   The 2023 site loaded it from Adobe Typekit, which is a CDN, and CLAUDE.md
+   requires this site to survive a classroom demo with no wifi.
+   One file per subset covers every weight: these are variable fonts, so
+   `font-weight: 100 900` saves a second download.
+   Licence: SIL OFL 1.1, see vendor/fonts/OFL.txt. Credit Inter on the About page.
+   --------------------------------------------------------------------------- */
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("../../vendor/fonts/inter-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+    U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
-/* TODO(Ticket 3): minimal reset — box-sizing: border-box, sane margins. */
-/* TODO(Ticket 3): type scale for h1-h4, body, captions. */
-/* TODO(Ticket 3): prefers-reduced-motion guard for the darkroom fade. */
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("../../vendor/fonts/inter-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF,
+    U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020,
+    U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+/* ---------------------------------------------------------------------------
+   1. TOKENS
+   --------------------------------------------------------------------------- */
+
+:root {
+  /* --- the duotone pair. The color pickers rewrite exactly these two. --- */
+  --color-bg:       #fcf6eb;   /* eggshell */
+  --ink-structure:  #c095ff;   /* THE chrome color — every line, label and border */
+
+  /*
+   * The alpha ramp. Written as color-mix against the token rather than as fixed
+   * rgba() values, which matters: the pickers change --ink-structure at runtime,
+   * and hard-coded rgba would simply not follow it. Derived values stay in step.
+   */
+  --ink-soft: color-mix(in srgb, var(--ink-structure) 60%, transparent);
+  --line:     color-mix(in srgb, var(--ink-structure) 35%, transparent);
+  --wash:     color-mix(in srgb, var(--ink-structure)  7%, var(--color-bg));
+
+  /*
+   * Prose ink. The ONE thing that is not duotone, and the whole reason this page
+   * can carry teaching copy where the reference carries labels. Flipped between
+   * near-black and near-white by the picker script when the background changes.
+   */
+  --color-ink: #16151a;
+
+  /* Darkroom. Unchanged — the safelight is its own argument. */
+  --color-safelight:     #de2635;
+  --color-safelight-ink: #b81f2b;  /* deepened for small text on eggshell */
+  --color-dark:          #121011;
+  --color-dark-ink:      #fff8f5;
+
+  /* Type */
+  --font-body: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /*
+   * A flat scale, close to the reference's. Its h1 is 15px and its body is 13px —
+   * there is effectively no scale at all, and that flatness is a large part of the
+   * character. Prose is kept at 15px rather than 13px because this site is read,
+   * not just scanned.
+   */
+  --size-caption: 0.719rem;   /* 11.5px */
+  --size-body:    0.9375rem;  /* 15px   */
+  --size-h4:      0.9375rem;  /* 15px — same as body; weight does the work */
+  --size-h3:      1.0625rem;  /* 17px   */
+  --size-h2:      1.25rem;    /* 20px   */
+  --size-h1:      1.5rem;     /* 24px   */
+
+  --leading-tight: 1.3;
+  --leading-body:  1.6;
+
+  /* Spacing */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 1rem;
+  --space-4: 1.5rem;
+  --space-5: 2.5rem;
+  --space-6: 4rem;
+  --space-7: 6rem;
+
+  --measure: 34rem;
+  --content-width: 46rem;
+  --radius: 2px;    /* the reference rounds almost nothing: 1px on photos */
+
+  /*
+   * One easing curve for every transition on the site. The reference uses this
+   * single curve everywhere, and that consistency is most of why its motion feels
+   * like one page rather than several.
+   */
+  --ease: cubic-bezier(.2, .8, .2, 1);
+
+  /* Warm shadow, tinted brown rather than black — borrowed from the reference.
+     Black shadows on a warm background read as dirt; this reads as depth. */
+  --shadow-photo: 0 1px 3px rgba(90, 45, 15, .18);
+}
+
+/* ---------------------------------------------------------------------------
+   2. RESET
+   --------------------------------------------------------------------------- */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body, h1, h2, h3, h4, p, figure, blockquote, ul, ol, dl, dd {
+  margin: 0;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background-color: var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  font-size: var(--size-body);
+  line-height: var(--leading-body);
+  -webkit-font-smoothing: antialiased;
+  transition: background-color .3s var(--ease), color .3s var(--ease);
+}
+
+img, picture, svg, canvas, video {
+  display: block;
+  max-width: 100%;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+input, select, textarea {
+  font: inherit;
+  color: inherit;
+}
+
+ul, ol {
+  padding-inline-start: 1.25em;
+}
+
+[hidden] { display: none !important; }
+
+/* ---------------------------------------------------------------------------
+   3. TYPE
+   Headings are barely larger than body text and set at weight 500. Tracking is
+   POSITIVE here (+0.02em), where the previous design used negative tracking on
+   large display type — at these sizes small type wants opening up, not tightening.
+   --------------------------------------------------------------------------- */
+
+h1, h2, h3, h4 {
+  line-height: var(--leading-tight);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-wrap: balance;
+  color: var(--ink-structure);   /* headings are chrome, not prose */
+}
+
+h1 { font-size: var(--size-h1); }
+h2 { font-size: var(--size-h2); }
+h3 { font-size: var(--size-h3); }
+h4 { font-size: var(--size-h4); }
+
+h1 { margin-top: var(--space-6); }
+h2 { margin-top: var(--space-6); }
+h3 { margin-top: var(--space-5); }
+h4 { margin-top: var(--space-4); }
+
+p {
+  margin-top: var(--space-3);
+  max-width: var(--measure);
+}
+
+/* Links are an underline, not a color change — the reference's .link pattern.
+   The glyphs stay prose-colored and readable; the hairline carries the accent. */
+a {
+  color: inherit;
+  text-decoration: none;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 1px;
+  transition: border-color .2s var(--ease);
+}
+
+a:hover {
+  border-bottom-color: var(--ink-structure);
+}
+
+:focus-visible {
+  outline: 2px solid var(--ink-structure);
+  outline-offset: 3px;
+}
+
+::selection {
+  background-color: var(--wash);
+  color: var(--color-ink);
+}
+
+small, .caption {
+  font-size: var(--size-caption);
+  color: var(--ink-soft);
+  line-height: 1.45;
+}
+
+/* ---------------------------------------------------------------------------
+   4. LAYOUT
+   --------------------------------------------------------------------------- */
+
+.container {
+  width: min(100% - 2.5rem, var(--content-width));
+  margin-inline: auto;
+}
+
+/* ---------------------------------------------------------------------------
+   5. STAGGERED ENTRANCE
+   Elements arrive in sequence rather than all at once. Each sets --i (its index)
+   and the delay falls out of it. This is where most of the reference's charm
+   lives, and it costs almost nothing.
+   --------------------------------------------------------------------------- */
+
+@keyframes riseIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: none; }
+}
+
+.stagger > * {
+  animation: riseIn .4s var(--ease) both;
+  animation-delay: calc(var(--i, 0) * 45ms);
+}
+
+/* ---------------------------------------------------------------------------
+   6. REDUCED MOTION
+   --------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+}
