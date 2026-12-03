@@ -634,3 +634,144 @@ links and a typeface credit.
 f/2 computes to 49% rather than a clean 50%. The real stop is √2 and photographers
 write it 1.4, so the printed labels carry about 1% of rounding. The readout uses the
 labels, because those are what a beginner will see on a lens barrel.
+
+---
+
+## Ticket 6 — content, photographs, and the first deploy
+
+The writing had never been touched. Every page still carried 2023 prose ported
+verbatim during the Ticket 1 restructure, defects included. This ticket implements
+Brandon's reorganization document and repairs what the content audit found.
+
+### The register was chosen deliberately: repair, not rewrite
+
+Three options were costed against the same paragraph — repair only, rewrite for a lay
+audience, and rewrite plus expand. Brandon picked **repair**: fix grammar, typos,
+factual slips and the truncated sentence, but leave his sentences in the order he
+wrote them.
+
+That is a rhetorical decision, not a shortcut. The pages are his argument, and a
+rewrite in a smoother register would have produced something more fluent that he could
+no longer claim as his own writing. Where the reorganization document itself rewrote a
+passage, the document won — because that was him rewriting it.
+
+### Defects that were real bugs, not style
+
+- **An unclosed `<div>` on light-and-exposure.html.** Five opened, four closed. The
+  browser silently nested the shutter-speed and ISO sections *inside* the aperture
+  block, so they inherited the wrong stagger delay. Counting tags is now part of
+  verification; nothing about the rendered page said anything was wrong.
+- **"the four key factors" followed by a list of three.** Present on light &
+  exposure, and again on composition as "the 4 ways discussed in the exposure
+  section."
+- **The ISO paragraph stopped mid-sentence** — "higher ISOs will produce grainy images
+  that." It had been live in that state since 2023.
+- **Footnote markers (1) (2) (3) pointed nowhere.** The Shore citations already
+  existed on about.html; nothing linked to them, and the anchor they now use had no
+  `id` until this ticket added one.
+
+### Photographs replace a paragraph on shutter speed
+
+The old prose described 1/4000th against 1/3rd of a second in a sentence. The document
+cuts that sentence and puts two photographs in its place: `_DSC2676` at **1/15 s**,
+where the players crossing the gym are streaks and the scoreboard is pin-sharp, and
+`_DSC4993` at **1/1600 s**, where every water-polo droplet hangs frozen.
+
+Same subject matter, opposite ends of the scale, and the contrast lands before a word
+is read. This is the clearest case on the site of a mode being chosen on merit rather
+than for decoration.
+
+Worth recording: `_DSC2676` is the **only** frame at or below 1/30 s in all 87
+photographs. There was exactly one chance to show motion blur with real work.
+
+### The rule of thirds overlay is 2D on purpose
+
+Three states over one photograph — the frame alone, then the grid, then the four
+intersections circled. It reveals the grid *after* the picture rather than printing it
+on top, because the argument is that the grid describes where things landed rather
+than dictating where they go.
+
+No three.js. Nothing here is spatial: it is four lines and four circles over a flat
+image, which SVG and CSS do natively with no renderer to dispose. The 3D budget stays
+on concepts that are genuinely three-dimensional.
+
+Two implementation notes:
+
+- All three states live in CSS behind a `data-state` attribute. The module only
+  advances a number and keeps the button label and live region in step, so restyling
+  the overlay never means touching JavaScript.
+- The intersection markers are percentage-positioned spans, not SVG circles. The grid
+  SVG is stretched with `preserveAspectRatio="none"` to match the photo, which would
+  squash any circle drawn inside it into an ellipse.
+
+The live region is deliberately **not** written on mount. Populating an `aria-live`
+region during page load makes a screen reader announce it unprompted, before the
+reader has touched anything.
+
+### A caption that overclaimed, caught by looking
+
+The first draft read "Four separate reactions, one near each inner intersection." The
+render showed three intersections landing on a reaction and the fourth landing on a
+shoe. The caption now says so.
+
+The honest version is the better teaching: a grid that fits three times out of four is
+evidence for the point the section is making, which is that the rule is a way of
+noticing rather than a law. An unchecked caption would have asserted a tidiness the
+photograph does not have.
+
+### Choosing photographs needed eyes, not metadata
+
+EXIF picked the shutter-speed pair perfectly, because that question — which frame is
+slowest — is numeric. It was useless for everything else, and actively misleading
+once: the metadata survey concluded the archive held **no black-and-white frames**,
+and a contact sheet immediately showed eight, the whole Ricoh set. Nothing in EXIF
+records that an image is monochrome.
+
+The four remaining guidelines were chosen from contact sheets instead:
+
+| Guideline | Frame | Why |
+|---|---|---|
+| symmetry | `_DSC8806` | two players mirrored around the ball at a tip-off |
+| light & negative space | `_R003185` | exposed for a blank white sky, subject reduced to silhouette |
+| human form & black and white | `_R002608` | shot at knee height; the boy is the only whole figure |
+
+### The symmetry sentence described a photograph that was never taken
+
+"Here, the two wide recievers frame through symmetry the quarterback about to lob the
+ball." All 87 frames were checked. There are quarterbacks alone and receivers alone,
+but no frame where two receivers bracket a quarterback — the photograph the sentence
+pointed at does not exist and never did.
+
+One clause was changed to match a basketball tip-off that genuinely is symmetrical.
+The alternative was shipping a page that says "Here," and points at nothing.
+
+### Rule of odds was cut
+
+Brandon removed the section outright. His own text had hedged it — "our eyes (for
+whatever reason) tend to find odd groups visually appealing" — and it was the weakest
+claim on a page that otherwise cites a named source. Cutting it is the stronger
+editorial call than propping it up with an example.
+
+### Published at native size rather than upscaled
+
+`_R002608` ships at 1080px, not 1600. It is one of eleven files in `media/` that are
+already web exports rather than full-resolution originals. Upscaling would invent
+detail that was never captured, and the README's rule about never inventing numbers in
+a caption applies just as well to pixels.
+
+### Still open, deliberately
+
+- **The Cartier-Bresson figure is not in the page.** The document calls for a Magnum
+  photograph. The site is published at a public URL, which makes that distribution
+  rather than classroom use, and the attribution line in a caption does not grant a
+  licence. Held out pending Brandon's decision; the recommendation is to cite and link
+  rather than embed.
+- **The draft caption contradicts the paragraph below it** — it calls a frame *active*
+  for being self-contained, where the body text defines that same containment as
+  *passive*. One of them has Shore's terms reversed. Flagged for checking against
+  p. 54 rather than guessed at.
+- **A quotation reads "so a fluid the world is transformed."** Almost certainly a
+  transcription slip, but it sits inside quotation marks under a footnote, and
+  silently editing a quotation is worse than leaving a typo visible.
+- `story-and-narrative.html` is still text-only, and `about.html` still describes a
+  17-year-old in the Bay Area.
