@@ -287,3 +287,110 @@ original with `sips` (built into macOS, so no new dependency). Nikon D750, 35 mm
 f/1.8, 1/320 s, ISO 640, read from the file's own metadata rather than recalled. It is
 the widest-aperture landscape frame in the set, which is why it is the one behind the
 aperture demo.
+
+---
+
+## 2026-12-02 — Ticket 2b revision: adopting a reference design language
+
+The first pass was judged clean but lifeless — "no whimsy." Brandon supplied a
+reference he rates about five times better: Simon Rosbach's *Timeline · months*
+(2026), with the instruction to use it as a guiding light rather than copy it.
+
+### The diagnosis: it is a duotone, and ours was not
+
+Worth recording precisely, because the gap turned out to be one decision rather
+than a hundred small ones.
+
+The reference sets `--ink:#F78216` on `--bg:#FCF6EB`, and that single color draws
+everything — text, hairlines, borders, dots, brackets. Its `--ink-soft` and
+`--line` are not separate colors; they are the same orange at 60% and 35% alpha.
+Measured, that ink sits at **2.39:1** against its background. It is deliberately
+washed out, and that is where the lightness comes from.
+
+`#c095ff` on eggshell measures **2.13:1** — essentially the same relationship. The
+purple Brandon had insisted on keeping was always the correct value to be that ink.
+The first pass used it as trim on a conventional high-contrast page (16.6:1 body
+text), which is exactly why it read as tasteful instead of playful.
+
+So the fix was not "add decoration." It was to let one color do all the structural
+work.
+
+### Duotone chrome, readable prose
+
+The reference carries almost no prose — it is labels, numbers and photographs. This
+site explains things to beginners in paragraphs, and 2.1:1 body text is a genuine
+barrier for exactly that reader.
+
+Chosen split: **all chrome duotone, prose dark.** Every border, hairline, caption,
+label, heading and piece of UI draws from `--ink-structure` or its alpha ramp; only
+body copy uses `--color-ink`. Roughly 80% of the reference's look, with the pages
+still teachable.
+
+The ramp is written as `color-mix(in srgb, var(--ink-structure) 60%, transparent)`
+rather than fixed `rgba()` values. That detail matters: the color pickers rewrite
+`--ink-structure` at runtime, and hard-coded rgba would not follow it.
+
+### Type: Inter kept, scale flattened
+
+The reference's `h1` is 15px and its body is 13px — effectively no scale at all, and
+that flatness is a large part of its character. Inter stays (Brandon's earlier call
+stands), but the scale collapses: body 17px → 15px, `h1` from a 36–52px clamp down
+to 24px, headings from weight 600 to 500.
+
+Letter-spacing flips sign, from −0.025em to **+0.02em**. The first pass tightened
+large display type; the reference opens small type up. At these sizes the reference
+is right.
+
+Nav and labels go lowercase and terse — `light` · `composition` · `camera` · `story`.
+
+Monospace is kept in exactly two places, EXIF strings and the f-stop readout, where
+tabular figures stop numbers jittering as they change. It is doing work there, not
+styling.
+
+### One easing curve
+
+`--ease: cubic-bezier(.2,.8,.2,1)`, the reference's curve, now used by every
+transition on the site. The first pass had three ad-hoc timings. A single curve is
+most of why motion reads as one page rather than several.
+
+### The four borrowed behaviours
+
+- **Staggered reveals** — `animation-delay: calc(var(--i) * 45ms)`. Where most of
+  the reference's charm actually lives, for a handful of lines.
+- **Outline on hover** — `outline: 2px solid` rather than a color or opacity shift,
+  so the photograph itself is never altered.
+- **Live ink/paper pickers** — two color inputs that recolor the page. On a
+  photography site this stops being a gimmick: it demonstrates that color is read in
+  context, which is the Composition module's subject.
+- **Scattered stacks** — photos in rotated, offset piles that straighten and fan out
+  on hover, carrying the reference's warm brown shadow `rgba(90,45,15,.18)` instead
+  of a black one. Black shadows on a warm background read as dirt.
+
+Eight photographs were resized out of gitignored `media/` with `sips` to feed them.
+
+### A measurement that changed the implementation
+
+The pickers need prose to stay readable at any chosen background, since prose here
+is not duotone. The obvious rule — a luminance threshold, "light background gets
+dark ink" — is wrong in the middle. A `#c095ff` background falls just under the
+threshold, takes the light ink, and leaves body text at **2.06:1**.
+
+Choosing whichever ink *measures* better against the background instead lifts the
+worst case across 4000 random backgrounds from 2.06:1 to **4.00:1**. Still a shade
+under target, which is unavoidable with two inks: a mid-tone background is hostile
+to both.
+
+Recorded because the first implementation looked obviously correct and was not, and
+only measuring it showed the difference.
+
+### Taken from the reference, and refused
+
+| Refused | Why |
+|---|---|
+| `html,body{overflow:hidden}` + fixed-viewport tab views | The darkroom effect is scroll-driven and the modules are prose. This would break both. |
+| 13px monospace body text | The reference has almost no prose to read. This site is mostly prose. |
+| IBM Plex Mono embedded as base64 | ~40 KB per weight inline, and Inter is already self-hosted. |
+| The orange | The purple is the site's identity. |
+
+The reference is credited here and belongs in the About & Credits page: Simon
+Rosbach, *Timeline · months*, 2026.

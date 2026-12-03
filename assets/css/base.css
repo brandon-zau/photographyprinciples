@@ -1,37 +1,40 @@
 /*
  * base.css — reset, color tokens, and the type scale.
  *
- * PURPOSE
- * Everything that is true site-wide. Component styles live in components.css.
- * The split exists so the palette and type can be reworked here without risking
- * the nav and figure layouts.
+ * DESIGN LANGUAGE (Ticket 2b revision)
+ * Modelled on a reference Brandon admires: Simon Rosbach's "Timeline · months".
+ * The thing that gives that page its character is that it is a DUOTONE — one ink
+ * color on one background, and that single color draws everything: text, hairlines,
+ * borders, dots, brackets. Its "soft" and "line" values are not separate colors,
+ * they are the same ink at 60% and 35% alpha. It sits at ~2.4:1 on purpose.
  *
- * DESIGN BRIEF (Ticket 2b — see design/brainstorm.md)
- * Eggshell base, the site's purple as the accent, neon safelight red for the
- * darkroom. Minimalist, clean, human. Apple-adjacent restraint.
- * NO GRADIENTS. Flat fills only — a deliberate constraint, not an omission.
+ * #c095ff on this eggshell measures 2.13:1 — almost exactly the same relationship.
+ * The purple was always the right value to be that ink; the first attempt used it
+ * as trim on a conventional high-contrast page, which is why it read as tasteful
+ * rather than playful.
+ *
+ * WHERE WE DIVERGE, DELIBERATELY
+ * The reference carries almost no prose. This site teaches beginners in paragraphs,
+ * so body text stays dark and readable while ALL chrome goes duotone. See
+ * DECISIONS.md for the full reasoning.
+ *
+ * NO GRADIENTS. Flat fills only.
  */
 
 /* ---------------------------------------------------------------------------
-   0. FONT
-   Inter, self-hosted. The 2023 site loaded it from Adobe Typekit, which is a CDN,
-   and CLAUDE.md requires this site to survive a classroom demo with no wifi.
-   Same typeface, no network. (The 2023 build already lost its 3D camera to exactly
-   this class of bug: GSAP over http:// that any HTTPS host blocks.)
-
-   One file per subset covers BOTH weights — these are variable fonts with a weight
-   axis, so `font-weight: 100 900` tells the browser it can synthesise any weight in
-   range from the single file rather than asking for a second download.
-
-   Licence: SIL OFL 1.1, see vendor/fonts/OFL.txt. Credit it on the About page.
+   0. FONT — Inter, self-hosted.
+   The 2023 site loaded it from Adobe Typekit, which is a CDN, and CLAUDE.md
+   requires this site to survive a classroom demo with no wifi.
+   One file per subset covers every weight: these are variable fonts, so
+   `font-weight: 100 900` saves a second download.
+   Licence: SIL OFL 1.1, see vendor/fonts/OFL.txt. Credit Inter on the About page.
    --------------------------------------------------------------------------- */
 
 @font-face {
   font-family: "Inter";
   font-style: normal;
   font-weight: 100 900;
-  font-display: swap;   /* render in the fallback immediately, swap when Inter lands —
-                           never hold text hostage to a font file */
+  font-display: swap;
   src: url("../../vendor/fonts/inter-latin.woff2") format("woff2");
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
     U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
@@ -51,60 +54,56 @@
 
 /* ---------------------------------------------------------------------------
    1. TOKENS
-   Every color and measurement the site uses, named once. Nothing downstream
-   hard-codes a hex value; that is what makes a palette change a one-file edit.
    --------------------------------------------------------------------------- */
 
 :root {
-  /* Surface and ink */
-  --color-bg:          #f7f4ef;  /* eggshell — warm enough to be human, quiet
-                                    enough that photographs don't fight it */
-  --color-bg-sunk:     #efeae1;  /* a half-step down, for inset boxes */
-  --color-ink:         #16151a;  /* body text. Not pure black: pure black on warm
-                                    off-white reads harsh and slightly vibrating */
-  --color-ink-soft:    #595563;  /* captions, metadata, de-emphasised text */
-  --color-rule:        #ded7cb;  /* hairlines and borders */
+  /* --- the duotone pair. The color pickers rewrite exactly these two. --- */
+  --color-bg:       #fcf6eb;   /* eggshell */
+  --ink-structure:  #c095ff;   /* THE chrome color — every line, label and border */
 
-  /* Accent — the site's original purple, kept deliberately. */
-  --color-accent:      #c095ff;
-  --color-accent-weak: #f0e9ff;  /* purple at wash strength, for hover/selected */
+  /*
+   * The alpha ramp. Written as color-mix against the token rather than as fixed
+   * rgba() values, which matters: the pickers change --ink-structure at runtime,
+   * and hard-coded rgba would simply not follow it. Derived values stay in step.
+   */
+  --ink-soft: color-mix(in srgb, var(--ink-structure) 60%, transparent);
+  --line:     color-mix(in srgb, var(--ink-structure) 35%, transparent);
+  --wash:     color-mix(in srgb, var(--ink-structure)  7%, var(--color-bg));
 
-  /* Purple for TEXT specifically. Measured on eggshell: #c095ff is 2.13:1, well
-     under the 4.5:1 floor, so inline links and small uppercase labels set in it
-     read washed out. That cost is accepted on purpose — the original purple
-     matters more here than the ratio. To trade back, swap in the darker value
-     below: same hue, 5.93:1. */
-  --color-accent-ink:  #c095ff;  /* readable alternative: #6d3bd4 */
+  /*
+   * Prose ink. The ONE thing that is not duotone, and the whole reason this page
+   * can carry teaching copy where the reference carries labels. Flipped between
+   * near-black and near-white by the picker script when the background changes.
+   */
+  --color-ink: #16151a;
 
-  /* Darkroom */
-  --color-safelight:   #de2635;  /* the neon safelight. Not a second accent for its
-                                    own sake — it IS the darkroom. */
-  --color-safelight-ink: #b81f2b; /* the same red, deepened, for small text on
-                                    eggshell: #de2635 lands at ~4.3:1 there, under
-                                    the 4.5:1 floor. As a background it is fine. */
-  --color-dark:        #121011;  /* darkroom floor */
-  --color-dark-ink:    #fff8f5;  /* text inside the darkroom; always light, never
-                                    cross-faded. Lifted to near-white so it still
-                                    clears 4.5:1 against pure safelight at the top
-                                    of the fade. See components.css .darkroom. */
+  /* Darkroom. Unchanged — the safelight is its own argument. */
+  --color-safelight:     #de2635;
+  --color-safelight-ink: #b81f2b;  /* deepened for small text on eggshell */
+  --color-dark:          #121011;
+  --color-dark-ink:      #fff8f5;
 
   /* Type */
   --font-body: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  /* Type scale — 1.25 (major third). One ratio, applied consistently, is most of
-     what makes a page look designed rather than assembled. */
-  --size-caption: 0.8rem;
-  --size-body:    1.0625rem;
-  --size-h4:      1.1875rem;
-  --size-h3:      1.5rem;
-  --size-h2:      1.875rem;
-  --size-h1:      clamp(2.25rem, 1.6rem + 2.4vw, 3.25rem);
+  /*
+   * A flat scale, close to the reference's. Its h1 is 15px and its body is 13px —
+   * there is effectively no scale at all, and that flatness is a large part of the
+   * character. Prose is kept at 15px rather than 13px because this site is read,
+   * not just scanned.
+   */
+  --size-caption: 0.719rem;   /* 11.5px */
+  --size-body:    0.9375rem;  /* 15px   */
+  --size-h4:      0.9375rem;  /* 15px — same as body; weight does the work */
+  --size-h3:      1.0625rem;  /* 17px   */
+  --size-h2:      1.25rem;    /* 20px   */
+  --size-h1:      1.5rem;     /* 24px   */
 
-  --leading-tight: 1.15;
-  --leading-body:  1.65;
+  --leading-tight: 1.3;
+  --leading-body:  1.6;
 
-  /* Spacing — a 4px-derived ramp, so vertical rhythm is never ad hoc */
+  /* Spacing */
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 1rem;
@@ -113,14 +112,24 @@
   --space-6: 4rem;
   --space-7: 6rem;
 
-  --measure: 34rem;      /* ~70 characters: the comfortable reading width */
-  --content-width: 48rem;
-  --radius: 10px;
+  --measure: 34rem;
+  --content-width: 46rem;
+  --radius: 2px;    /* the reference rounds almost nothing: 1px on photos */
+
+  /*
+   * One easing curve for every transition on the site. The reference uses this
+   * single curve everywhere, and that consistency is most of why its motion feels
+   * like one page rather than several.
+   */
+  --ease: cubic-bezier(.2, .8, .2, 1);
+
+  /* Warm shadow, tinted brown rather than black — borrowed from the reference.
+     Black shadows on a warm background read as dirt; this reads as depth. */
+  --shadow-photo: 0 1px 3px rgba(90, 45, 15, .18);
 }
 
 /* ---------------------------------------------------------------------------
    2. RESET
-   Minimal on purpose. Enough to remove browser inconsistencies, not a library.
    --------------------------------------------------------------------------- */
 
 *,
@@ -129,9 +138,6 @@
   box-sizing: border-box;
 }
 
-/* Strip default margins, then put spacing back deliberately in section 3.
-   Collapsing margins are the single most common source of "why is there a gap
-   there" — easier to opt in than to fight. */
 body, h1, h2, h3, h4, p, figure, blockquote, ul, ol, dl, dd {
   margin: 0;
 }
@@ -147,14 +153,24 @@ body {
   font-size: var(--size-body);
   line-height: var(--leading-body);
   -webkit-font-smoothing: antialiased;
+  transition: background-color .3s var(--ease), color .3s var(--ease);
 }
 
 img, picture, svg, canvas, video {
-  display: block;      /* kills the mysterious few px of descender gap under images */
+  display: block;
   max-width: 100%;
 }
 
-button, input, select, textarea {
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+input, select, textarea {
   font: inherit;
   color: inherit;
 }
@@ -163,25 +179,29 @@ ul, ol {
   padding-inline-start: 1.25em;
 }
 
+[hidden] { display: none !important; }
+
 /* ---------------------------------------------------------------------------
    3. TYPE
+   Headings are barely larger than body text and set at weight 500. Tracking is
+   POSITIVE here (+0.02em), where the previous design used negative tracking on
+   large display type — at these sizes small type wants opening up, not tightening.
    --------------------------------------------------------------------------- */
 
 h1, h2, h3, h4 {
   line-height: var(--leading-tight);
-  font-weight: 600;
-  letter-spacing: -0.015em;   /* large type set at default tracking reads loose */
-  text-wrap: balance;          /* no orphaned single word on a heading's last line */
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-wrap: balance;
+  color: var(--ink-structure);   /* headings are chrome, not prose */
 }
 
-h1 { font-size: var(--size-h1); letter-spacing: -0.025em; }
+h1 { font-size: var(--size-h1); }
 h2 { font-size: var(--size-h2); }
 h3 { font-size: var(--size-h3); }
 h4 { font-size: var(--size-h4); }
 
-/* Spacing lives on the element that follows, so a heading never leaves a dangling
-   bottom margin at the end of a section. */
-h1 { margin-top: var(--space-6); }   /* without this h1 collides with the sticky nav */
+h1 { margin-top: var(--space-6); }
 h2 { margin-top: var(--space-6); }
 h3 { margin-top: var(--space-5); }
 h4 { margin-top: var(--space-4); }
@@ -191,39 +211,38 @@ p {
   max-width: var(--measure);
 }
 
+/* Links are an underline, not a color change — the reference's .link pattern.
+   The glyphs stay prose-colored and readable; the hairline carries the accent. */
 a {
-  color: var(--color-accent-ink);
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.18em;
+  color: inherit;
+  text-decoration: none;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 1px;
+  transition: border-color .2s var(--ease);
 }
 
 a:hover {
-  text-decoration-thickness: 2px;
+  border-bottom-color: var(--ink-structure);
 }
 
-/* A visible, consistent focus ring. Keyboard users are the demo's edge case most
-   likely to be forgotten, and :focus-visible means mouse users never see it. */
 :focus-visible {
-  outline: 2px solid var(--color-accent);
+  outline: 2px solid var(--ink-structure);
   outline-offset: 3px;
-  border-radius: 2px;
 }
 
-/* Selected text picks up the accent. A small thing, but it is the kind of detail
-   that makes a page feel considered rather than default. */
 ::selection {
-  background-color: var(--color-accent-weak);
+  background-color: var(--wash);
   color: var(--color-ink);
 }
 
 small, .caption {
   font-size: var(--size-caption);
-  color: var(--color-ink-soft);
+  color: var(--ink-soft);
   line-height: 1.45;
 }
 
 /* ---------------------------------------------------------------------------
-   4. LAYOUT PRIMITIVE
+   4. LAYOUT
    --------------------------------------------------------------------------- */
 
 .container {
@@ -232,9 +251,24 @@ small, .caption {
 }
 
 /* ---------------------------------------------------------------------------
-   5. REDUCED MOTION
-   Global guard. The darkroom fade and the scene animations each also have their
-   own reduced path; this catches everything else, including anything added later.
+   5. STAGGERED ENTRANCE
+   Elements arrive in sequence rather than all at once. Each sets --i (its index)
+   and the delay falls out of it. This is where most of the reference's charm
+   lives, and it costs almost nothing.
+   --------------------------------------------------------------------------- */
+
+@keyframes riseIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: none; }
+}
+
+.stagger > * {
+  animation: riseIn .4s var(--ease) both;
+  animation-delay: calc(var(--i, 0) * 45ms);
+}
+
+/* ---------------------------------------------------------------------------
+   6. REDUCED MOTION
    --------------------------------------------------------------------------- */
 
 @media (prefers-reduced-motion: reduce) {
@@ -242,8 +276,10 @@ small, .caption {
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
     scroll-behavior: auto !important;
   }
 }

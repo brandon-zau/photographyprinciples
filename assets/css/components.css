@@ -1,27 +1,30 @@
 /*
  * components.css — the repeating pieces of a module page.
  *
- * PURPOSE
- * Every module follows one spine, and that consistency is itself an argument to
- * make in the reflection memo: a reader who learns the shape once can navigate
- * every module without relearning it.
+ * Every module follows one spine, and that consistency is itself an argument for
+ * the reflection memo: a reader who learns the shape once can navigate every
+ * module without relearning it.
  *
  *   takeaway sentence -> short explanation -> interactive piece -> photos -> "try this"
  *
- * All colors come from the tokens in base.css. Nothing here hard-codes a hex.
+ * DUOTONE RULE
+ * Every border, hairline, label, caption and piece of UI draws with
+ * --ink-structure or its alpha ramp (--ink-soft, --line, --wash). There are no
+ * neutral grays or beiges left in the chrome. Only body prose uses --color-ink.
+ * If a gray creeps back in here, the duotone is broken.
  */
 
 /* ---------------------------------------------------------------------------
-   NAV
+   NAV — lowercase, terse, hairline. Modelled on the reference's .tabs.
    --------------------------------------------------------------------------- */
 
 .site-nav {
-  border-bottom: 1px solid var(--color-rule);
+  border-bottom: 1px solid var(--line);
   background-color: var(--color-bg);
   position: sticky;
   top: 0;
   z-index: 10;
-  transition: background-color 200ms linear, border-color 200ms linear;
+  transition: background-color .3s var(--ease), border-color .3s var(--ease);
 }
 
 /*
@@ -34,13 +37,16 @@
   border-bottom-color: color-mix(in oklab, var(--color-dark-ink) 20%, transparent);
 }
 
-.site-nav--over-dark .site-nav__brand { color: var(--color-dark-ink); }
-
-.site-nav--over-dark .site-nav__link {
-  color: color-mix(in oklab, var(--color-dark-ink) 70%, transparent);
+.site-nav--over-dark .site-nav__brand,
+.site-nav--over-dark .site-nav__link:hover,
+.site-nav--over-dark .site-nav__link[aria-current="page"] {
+  color: var(--color-dark-ink);
 }
 
-.site-nav--over-dark .site-nav__link:hover { color: var(--color-dark-ink); }
+.site-nav--over-dark .site-nav__link,
+.site-nav--over-dark .pickers {
+  color: color-mix(in oklab, var(--color-dark-ink) 60%, transparent);
+}
 
 .site-nav__inner {
   width: min(100% - 2.5rem, var(--content-width));
@@ -53,35 +59,85 @@
 }
 
 .site-nav__brand {
-  font-weight: 650;
-  letter-spacing: -0.02em;
-  color: var(--color-ink);
-  text-decoration: none;
+  font-weight: 500;
+  font-size: var(--size-body);
+  color: var(--ink-structure);
+  border: 0;
   margin-inline-end: auto;
 }
 
 .site-nav__link {
-  color: var(--color-ink-soft);
-  text-decoration: none;
-  font-size: 0.9375rem;
-  padding-block: var(--space-1);
-  border-bottom: 2px solid transparent;
+  color: var(--ink-soft);
+  font-size: var(--size-body);
+  border: 0;
+  border-bottom: 1px solid transparent;
+  padding-bottom: 1px;
+  transition: color .2s var(--ease), border-color .2s var(--ease);
 }
 
 .site-nav__link:hover {
-  color: var(--color-ink);
+  color: var(--ink-structure);
 }
 
-/* The current page must be obvious without reading the URL. Color alone would
-   fail for colorblind readers, so the underline carries the same information. */
+/* Color alone would fail for colorblind readers, so the underline carries the
+   same information. Exactly the reference's `.tabs button.on` treatment. */
 .site-nav__link[aria-current="page"] {
-  color: var(--color-accent-ink);
-  border-bottom-color: var(--color-accent);
+  color: var(--ink-structure);
+  border-bottom-color: var(--ink-structure);
 }
 
-.site-nav--over-dark .site-nav__link[aria-current="page"] {
-  color: var(--color-accent);   /* on dark the purple finally has contrast to spare */
+/* ---------------------------------------------------------------------------
+   PICKERS — live ink and background controls
+   --------------------------------------------------------------------------- */
+
+/*
+ * Lifted in spirit from the reference's header, where you can recolor the whole
+ * page. On a photography site this is not decoration: it demonstrates that color
+ * is always read in context, which is the Composition module's subject.
+ *
+ * The reference can do this safely because it is a pure duotone. We keep prose
+ * dark, so picker.js also flips --color-ink by measuring the chosen background's
+ * luminance — without that, a dark background would leave the copy unreadable.
+ */
+.pickers {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  font-size: var(--size-caption);
+  color: var(--ink-soft);
 }
+
+.pickers label {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  cursor: pointer;
+}
+
+.pickers input[type="color"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 15px;
+  height: 15px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+
+.pickers input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+.pickers input[type="color"]::-webkit-color-swatch { border: 0; border-radius: 50%; }
+.pickers input[type="color"]::-moz-color-swatch { border: 0; border-radius: 50%; }
+
+.pickers button {
+  color: var(--ink-soft);
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 1px;
+  font-size: var(--size-caption);
+}
+
+.pickers button:hover { color: var(--ink-structure); }
 
 /* ---------------------------------------------------------------------------
    TAKEAWAY — the promise that opens every module
@@ -90,7 +146,7 @@
 .takeaway {
   margin-top: var(--space-5);
   padding-inline-start: var(--space-4);
-  border-inline-start: 3px solid var(--color-accent);
+  border-inline-start: 1px solid var(--line);
   max-width: var(--measure);
 }
 
@@ -98,17 +154,15 @@
   display: block;
   font-size: var(--size-caption);
   letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--color-accent-ink);
-  font-weight: 600;
+  color: var(--ink-soft);
   margin-bottom: var(--space-2);
 }
 
-/* Larger and lighter than body copy: it reads as a statement, not a paragraph. */
 .takeaway__text {
   font-size: var(--size-h3);
-  line-height: 1.35;
-  letter-spacing: -0.012em;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0.02em;
   margin: 0;
   max-width: none;
   text-wrap: pretty;
@@ -120,26 +174,21 @@
 
 /*
  * THE aspect-ratio IS LOAD-BEARING. assets/js/lib/scene-setup.js sizes the
- * renderer to this container's measured box. A container with no intrinsic
- * height collapses to zero, and the canvas silently disappears with it — no
- * console error, nothing to debug. Do not remove it.
+ * renderer to this container's measured box. A container with no intrinsic height
+ * collapses to zero and takes the canvas with it — silently, no console error.
  */
 .scene-frame {
   aspect-ratio: 16 / 10;
   width: 100%;
   margin-top: var(--space-5);
-  background-color: var(--color-bg-sunk);
-  border: 1px solid var(--color-rule);
+  background-color: var(--wash);
+  border: 1px solid var(--line);
   border-radius: var(--radius);
   overflow: hidden;
   position: relative;
 }
 
-.scene-frame canvas {
-  width: 100%;
-  height: 100%;
-  display: block;
-}
+.scene-frame canvas { width: 100%; height: 100%; display: block; }
 
 @media (max-width: 640px) {
   .scene-frame { aspect-ratio: 4 / 3; }
@@ -152,29 +201,22 @@
 /*
  * A 2D CSS blur, NOT three.js depth of field. DECISIONS.md originally ruled out
  * optical blur because real bokeh needs EffectComposer + BokehPass — open-ended
- * work against a fixed budget. filter: blur() costs nothing, so that reason no
- * longer applies. The reversal is logged in DECISIONS.md.
+ * work. filter: blur() costs nothing, so that reason no longer applies.
  *
- * This is a demonstration of the CONSEQUENCE of aperture, sitting behind the
- * blades that demonstrate the MECHANISM.
+ * Scaled up slightly so the blur bleeds past the crop; otherwise blurring pulls
+ * the image edges inward and the frame shows through as a pale halo.
  */
 .aperture-demo__photo {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  filter: blur(var(--aperture-blur, 0px));
-  transition: filter 120ms linear;
-}
-
-/* Blurring an image shrinks it visually at the edges, letting the frame show
-   through as a pale halo. Scaling up slightly keeps the blur bleeding past the
-   crop instead. */
-.aperture-demo__photo {
   transform: scale(1.06);
+  filter: blur(var(--aperture-blur, 0px));
+  transition: filter .12s linear;
 }
 
 /* ---------------------------------------------------------------------------
-   SCENE CONTROLS — slider + live readout beneath a scene
+   SCENE CONTROLS
    --------------------------------------------------------------------------- */
 
 .scene-controls {
@@ -184,28 +226,28 @@
   flex-wrap: wrap;
   margin-top: var(--space-3);
   padding: var(--space-3);
-  background-color: var(--color-bg-sunk);
+  border: 1px solid var(--line);
   border-radius: var(--radius);
 }
 
 .scene-controls label {
   font-size: var(--size-caption);
   letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--color-ink-soft);
-  font-weight: 600;
+  color: var(--ink-soft);
 }
 
 .scene-controls input[type="range"] {
   flex: 1 1 12rem;
-  accent-color: var(--color-accent);
+  accent-color: var(--ink-structure);
 }
 
-/* Tabular figures stop the readout jittering as the number changes under a drag. */
+/* Tabular figures stop the readout jittering as the number changes under a drag.
+   This is the one place monospace is kept — it is doing real work, not styling. */
 .scene-controls__readout {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  font-size: var(--size-h4);
+  font-size: var(--size-body);
+  color: var(--ink-structure);
   min-width: 4.5em;
   text-align: right;
 }
@@ -214,45 +256,127 @@
    PHOTO FIGURE
    --------------------------------------------------------------------------- */
 
-.photo-figure {
-  margin-top: var(--space-5);
-}
+.photo-figure { margin-top: var(--space-5); }
 
 .photo-figure img {
   width: 100%;
-  border-radius: var(--radius);
+  border-radius: 1px;
+  box-shadow: var(--shadow-photo);
+  transition: outline-color .15s var(--ease);
+  outline: 2px solid transparent;
+  outline-offset: 1px;
 }
+
+/* Outline on hover rather than a color or opacity shift — the reference does this
+   everywhere, and it keeps the photograph itself untouched. */
+.photo-figure img:hover { outline-color: var(--ink-structure); }
 
 .photo-figure figcaption {
   margin-top: var(--space-2);
   font-size: var(--size-caption);
-  color: var(--color-ink-soft);
+  color: var(--ink-soft);
   line-height: 1.45;
   max-width: var(--measure);
 }
 
-/* Camera settings read off EXIF. Monospace so f-numbers and shutter speeds line
-   up down a column of figures instead of wandering. */
 .photo-figure__exif {
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: 0.69rem;
   letter-spacing: 0.02em;
-  color: var(--color-ink-soft);
   display: block;
   margin-top: var(--space-1);
 }
 
 /* ---------------------------------------------------------------------------
-   TRY THIS — the closing prompt that sends the reader out to shoot
+   STACKS — scattered piles of photographs
+   --------------------------------------------------------------------------- */
+
+/*
+ * The reference's signature object: photos sit in slightly rotated, offset piles
+ * that fan apart on hover. Each stack sets its own --cr (rotation) inline so no
+ * two sit at the same angle — the irregularity is the point.
+ */
+.stacks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6) var(--space-5);
+  margin-top: var(--space-6);
+  padding-top: var(--space-2);
+}
+
+.stack {
+  width: 150px;
+  flex: 0 0 auto;
+  transform: rotate(var(--cr, 0deg));
+  transition: transform .4s var(--ease);
+}
+
+.stack:hover { transform: rotate(0deg); }   /* straightens when you reach for it */
+
+.stack__cards {
+  position: relative;
+  width: 150px;
+  height: 108px;
+}
+
+.stack__cards img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 1px;
+  box-shadow: var(--shadow-photo);
+  transition: transform .3s var(--ease), outline-color .15s var(--ease);
+  outline: 2px solid transparent;
+  outline-offset: 1px;
+}
+
+.stack__cards img:nth-child(2) { transform: translate(4px, -4px); }
+.stack__cards img:nth-child(3) { transform: translate(8px, -8px); }
+
+.stack:hover .stack__cards img:nth-child(1) { transform: translate(-4px, 4px); }
+.stack:hover .stack__cards img:nth-child(3) {
+  transform: translate(13px, -13px);
+  outline-color: var(--ink-structure);
+}
+
+.stack__name {
+  margin-top: var(--space-3);
+  font-size: var(--size-caption);
+  color: var(--ink-structure);
+  display: block;
+}
+
+.stack:hover .stack__name {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+
+.stack__meta {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  color: var(--ink-soft);
+  display: block;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stack { transform: none; }
+  .stack__cards img:nth-child(2),
+  .stack__cards img:nth-child(3) { transform: none; }
+}
+
+/* ---------------------------------------------------------------------------
+   TRY THIS
    --------------------------------------------------------------------------- */
 
 .try-this {
   margin-top: var(--space-6);
   margin-bottom: var(--space-7);
   padding: var(--space-4);
-  border: 1px solid var(--color-rule);
+  border: 1px solid var(--line);
   border-radius: var(--radius);
-  background-color: var(--color-bg-sunk);
   max-width: var(--measure);
 }
 
@@ -260,9 +384,7 @@
   display: block;
   font-size: var(--size-caption);
   letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--color-safelight-ink);   /* deepened: #de2635 is under 4.5:1 here */
-  font-weight: 600;
   margin-bottom: var(--space-2);
 }
 
@@ -275,21 +397,19 @@
 /*
  * A bounded section, NOT a whole-page fade.
  *
- * The original design animated the body background from light to black, which
- * forces the text to animate black to light. At the midpoint both sit at mid-gray
- * and the text vanishes. Testing the two endpoints never catches it.
+ * Fading the whole page light-to-dark forces the text dark-to-light, and at the
+ * midpoint both sit at mid-gray and the text vanishes. Testing the two endpoints
+ * never catches it.
  *
- * Here the section owns a hard boundary. Text inside is ALWAYS light and never
- * animates; only the background moves, safelight red -> near-black. There is no
- * midpoint to fail. Scroll-up reverses for free, because the only state is
- * --darkroom-t, which darkroom.js sets from scroll position.
+ * Here text is ALWAYS light and never animates; only the background moves,
+ * safelight red -> near-black. No midpoint to fail. Scroll-up reverses for free,
+ * because the only state is --darkroom-t.
  *
- * The fade starts at 0.12 rather than 0: pure #de2635 under near-white text sits
- * right on the 4.5:1 line, and a touch of darkness mixed in buys the margin back
- * without visibly dulling the neon.
+ * The fade starts at 0.12, not 0: near-white on pure #de2635 is 4.51:1, right on
+ * the line. A touch of darkness buys 5.43:1 without dulling the neon.
  */
 .darkroom {
-  --darkroom-t: 0.12;   /* 0.12 = safelight on, 1 = fully dark */
+  --darkroom-t: 0.12;
   background-color: color-mix(
     in oklab,
     var(--color-dark) calc(var(--darkroom-t) * 100%),
@@ -300,36 +420,27 @@
   padding-block: var(--space-7);
 }
 
-.darkroom h1,
-.darkroom h2,
-.darkroom h3,
-.darkroom h4 {
+.darkroom h1, .darkroom h2, .darkroom h3, .darkroom h4 {
   color: var(--color-dark-ink);
 }
 
 /*
- * Darkroom links: near-white glyphs, purple underline.
- *
- * Purple TEXT fails here and it is not obvious why. The background moves, so the
- * contrast moves with it: #c095ff measures 2.44:1 at the top of the fade, and
- * only clears 4.5:1 somewhere past the midpoint. A link set in it is unreadable
- * exactly where the safelight is brightest.
- *
- * Carrying the purple in the underline instead keeps the accent visible and the
- * glyphs legible at every value of --darkroom-t, which is the whole constraint.
+ * Purple TEXT fails here and it is not obvious why: the background moves, so the
+ * contrast moves with it. #c095ff measures 2.44:1 at the top of the fade and only
+ * clears 4.5:1 past the midpoint — unreadable exactly where the safelight is
+ * brightest. Carrying the accent in the underline keeps it visible and the glyphs
+ * legible at every value of --darkroom-t.
  */
 .darkroom a {
   color: var(--color-dark-ink);
-  text-decoration-color: var(--color-accent);
-  text-decoration-thickness: 2px;
+  border-bottom-color: var(--ink-structure);
+  border-bottom-width: 2px;
 }
 
-.darkroom .caption,
-.darkroom small {
+.darkroom .caption, .darkroom small {
   color: color-mix(in oklab, var(--color-dark-ink) 70%, transparent);
 }
 
-/* Reduced motion: arrive already dark. No scroll-driven change at all. */
 @media (prefers-reduced-motion: reduce) {
   .darkroom { --darkroom-t: 1; }
 }
@@ -339,83 +450,55 @@
    --------------------------------------------------------------------------- */
 
 /*
- * This is the "look through the camera" idea, and it deliberately uses no 3D.
- * It is CSS over normal content, which means the text inside stays selectable,
- * searchable, scrollable and accessible — all of which a canvas would destroy.
+ * The "look through the camera" idea, deliberately using no 3D. It is CSS over
+ * normal content, so the text inside stays selectable, searchable and accessible
+ * — all of which a canvas would destroy.
  */
 .viewfinder {
   position: relative;
-  /* Padding must clear the bracket inset (--space-3) plus the bracket arm, or the
-     corner marks cross the copy at narrow widths. */
-  padding: var(--space-6) var(--space-5) var(--space-6);
+  padding: var(--space-6) var(--space-5);
   border-radius: var(--radius);
-  background-color: var(--color-bg);
 }
 
 /*
  * Corner brackets: four explicit elements, each drawing two borders.
- *
- * The first attempt used a single pseudo-element with a 24-point clip-path
- * polygon. It was wrong (the path jumped from one corner straight across to
- * another) and the failure was invisible in the source. Four spans are more
- * markup and vastly less cleverness — the right trade for something that has to
+ * The first attempt used one pseudo-element with a 24-point clip-path polygon.
+ * It was wrong and the failure was invisible in the source. Four spans are more
+ * markup and far less cleverness — the right trade for something that has to
  * render correctly on a projector on the first try.
  */
 .viewfinder__corner {
   position: absolute;
-  width: 20px;
-  height: 20px;
-  border: 2px solid var(--color-ink-soft);
-  opacity: 0.45;
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--ink-soft);
   pointer-events: none;
 }
 
-.viewfinder__corner:nth-child(1) {   /* top-left */
-  top: var(--space-3); left: var(--space-3);
-  border-right: none; border-bottom: none;
-  border-top-left-radius: 3px;
-}
+.viewfinder__corner:nth-child(1) { top: var(--space-3); left: var(--space-3); border-right: 0; border-bottom: 0; }
+.viewfinder__corner:nth-child(2) { top: var(--space-3); right: var(--space-3); border-left: 0; border-bottom: 0; }
+.viewfinder__corner:nth-child(3) { bottom: var(--space-3); left: var(--space-3); border-right: 0; border-top: 0; }
+.viewfinder__corner:nth-child(4) { bottom: var(--space-3); right: var(--space-3); border-left: 0; border-top: 0; }
 
-.viewfinder__corner:nth-child(2) {   /* top-right */
-  top: var(--space-3); right: var(--space-3);
-  border-left: none; border-bottom: none;
-  border-top-right-radius: 3px;
-}
-
-.viewfinder__corner:nth-child(3) {   /* bottom-left */
-  bottom: var(--space-3); left: var(--space-3);
-  border-right: none; border-top: none;
-  border-bottom-left-radius: 3px;
-}
-
-.viewfinder__corner:nth-child(4) {   /* bottom-right */
-  bottom: var(--space-3); right: var(--space-3);
-  border-left: none; border-top: none;
-  border-bottom-right-radius: 3px;
-}
-
-/* Rule-of-thirds grid. Hairlines, low opacity: a guide, not a cage. */
 .viewfinder__grid {
   position: absolute;
   inset: var(--space-3);
   width: auto;
   height: auto;
   pointer-events: none;
-  opacity: 0.16;
 }
 
 /*
- * vector-effect is load-bearing here. The SVG is stretched with
+ * vector-effect is load-bearing. The SVG is stretched with
  * preserveAspectRatio="none", so without it the horizontal and vertical lines
  * scale by different factors and render at visibly different thicknesses.
  */
 .viewfinder__grid line {
-  stroke: var(--color-ink);
+  stroke: var(--line);
   stroke-width: 1;
   vector-effect: non-scaling-stroke;
 }
 
-/* The readout strip: exposure and white balance, as a real finder shows them. */
 .viewfinder__readout {
   display: flex;
   gap: var(--space-4);
@@ -423,31 +506,28 @@
   justify-content: center;
   margin-top: var(--space-4);
   padding-top: var(--space-3);
-  border-top: 1px solid var(--color-rule);
+  border-top: 1px solid var(--line);
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   font-size: var(--size-caption);
   letter-spacing: 0.06em;
-  color: var(--color-ink-soft);
+  color: var(--ink-soft);
 }
 
 /* ---------------------------------------------------------------------------
    CAMERA HUB — the flat SVG landing camera with clickable hotspots
    --------------------------------------------------------------------------- */
 
-.camera-hub {
-  position: relative;
-  margin-top: var(--space-5);
-}
+.camera-hub { position: relative; margin-top: var(--space-5); }
 
 .camera-hub__hotspot {
   cursor: pointer;
-  fill: var(--color-accent);
+  fill: var(--ink-structure);
   fill-opacity: 0.08;
-  stroke: var(--color-accent);
-  stroke-width: 2;
+  stroke: var(--ink-structure);
+  stroke-width: 1;
   stroke-dasharray: 4 3;
-  transition: fill-opacity 160ms ease;
+  transition: fill-opacity .16s var(--ease);
 }
 
 .camera-hub__hotspot:hover,
