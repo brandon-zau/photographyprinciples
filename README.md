@@ -25,9 +25,27 @@ If a page looks like it lost its JavaScript, check the protocol in the address b
 
 ## Deploying
 
+Live at <https://brandon-zau.github.io/photographyprinciples/>
+
 GitHub Pages, served from `main` at the repository root. Every merge to `main`
 publishes. There is no build step and no dependency install — what is in the repo is
 what gets served.
+
+### Do not delete `.nojekyll`
+
+The empty `.nojekyll` file at the repository root is load-bearing, and the way it
+fails is nasty.
+
+GitHub Pages runs Jekyll over the repository by default, and **Jekyll ignores every
+file and folder whose name begins with an underscore**. Almost every photograph here
+comes straight off a camera, so almost every filename begins with an underscore —
+`_DSC2676.jpg`, `_AAA5214-1600.jpg`, `_R002608-1080.jpg`. Without `.nojekyll` all of
+them return 404 on the live site while working perfectly on a local server, because
+`python3 -m http.server` does not run Jekyll.
+
+Nothing warns you. The build goes green, the pages render, the text is all there, and
+every photograph is simply missing. `.nojekyll` turns Jekyll off and serves the
+repository as plain static files.
 
 ## Project layout
 

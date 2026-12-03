@@ -775,3 +775,28 @@ a caption applies just as well to pixels.
   silently editing a quotation is worse than leaving a typo visible.
 - `story-and-narrative.html` is still text-only, and `about.html` still describes a
   17-year-old in the Bay Area.
+
+### The deploy found a bug that no amount of local testing could
+
+Enabling Pages and then checking every asset over HTTPS turned up a 404 on
+`_AAA5214-1600.jpg` — the photograph the aperture scene renders its iris over.
+
+GitHub Pages runs Jekyll across the repository by default, and **Jekyll ignores every
+file whose name begins with an underscore**. Nikon and Ricoh both prefix their
+filenames with one, so nine of the ten photographs then on `main` were invisible on
+the live site. A non-underscore file in the same folder returned 200, which confirmed
+it in one request.
+
+The failure mode is what makes this worth recording. The build goes green. Every page
+loads. All the text is there. The photographs are simply absent, and nothing anywhere
+says why. Locally it never reproduces, because `python3 -m http.server` does not run
+Jekyll — so the entire site could have been rehearsed offline, exactly as planned, and
+still failed in front of the class.
+
+Fixed with an empty `.nojekyll` at the repository root, and written into the README as
+a do-not-delete, because the next person to tidy up a stray dotfile would take the
+photographs down again.
+
+The general lesson, which is the one worth keeping: verifying a deploy means fetching
+the deployed URLs. Checking that files exist in the repository tests a different claim
+than checking that a server will hand them to a browser.
