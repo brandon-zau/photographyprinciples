@@ -42,18 +42,31 @@ import * as THREE from '../../../vendor/three/three.module.js';
  */
 export { THREE };
 
-/** Fallback if the ink token is missing, e.g. a scene mounted on a bare page. */
-const FALLBACK_INK = '#c095ff';
+/** Fallbacks if a token is missing, e.g. a scene mounted on a bare page. */
+const FALLBACKS = {
+  '--ink-structure': '#c095ff',
+  '--color-bg': '#fcf6eb',
+};
 
 /**
- * Read the page's current structural ink as a THREE.Color.
+ * Read a CSS colour token as a THREE.Color.
+ * @param {string} token - e.g. '--ink-structure'
+ * @returns {THREE.Color}
+ */
+export function readToken(token) {
+  const raw = getComputedStyle(document.documentElement)
+    .getPropertyValue(token)
+    .trim();
+  return new THREE.Color(raw || FALLBACKS[token] || '#000000');
+}
+
+/**
+ * The page's structural ink. Kept as a named helper because it is by far the most
+ * common case.
  * @returns {THREE.Color}
  */
 export function readInk() {
-  const raw = getComputedStyle(document.documentElement)
-    .getPropertyValue('--ink-structure')
-    .trim();
-  return new THREE.Color(raw || FALLBACK_INK);
+  return readToken('--ink-structure');
 }
 
 /**
@@ -63,6 +76,8 @@ export function readInk() {
  * @property {THREE.WebGLRenderer} renderer
  * @property {(fn: (dt: number) => void) => void} onFrame - register per-frame work
  * @property {(opacity?: number) => THREE.MeshBasicMaterial} flatMaterial
+ * @property {(opacity?: number) => THREE.MeshBasicMaterial} paperMaterial
+ * @property {(mix?: number, opacity?: number) => THREE.MeshBasicMaterial} washMaterial
  * @property {(opacity?: number) => THREE.LineBasicMaterial} edgeMaterial
  * @property {(geometry: THREE.BufferGeometry, opacity?: number) => THREE.Group} flatObject
  * @property {() => void} dispose - stop the loop, drop listeners, free GPU memory
@@ -89,27 +104,88 @@ export function createScene(container, options = {}) {
   // Uncapped DPR on a retina laptop renders 4x the pixels for no visible gain and
   // can stutter during a live demo. Two is already past the point of noticing.
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  // Decorative: every scene is paired with controls and a text readout carrying the
+  // same information, so there is nothing here for a screen reader to announce.
+  renderer.domElement.setAttribute('aria-hidden', 'true');
   container.appendChild(renderer.domElement);
 
-  /** @type {Array<THREE.Material>} materials to recolour when the theme changes. */
-  const materials = [];
+  /**
+   * Materials to recolour when the theme changes, each paired with the CSS token it
+   * follows.
+   *
+   * An earlier version tracked a flat list and set everything to the ink colour.
+   * That breaks the moment a scene needs a second colour: the aperture's blades are
+   * PAPER-coloured so they occlude the photograph behind them, and recolouring them
+   * to ink would make the iris disappear into its own outlines.
+   *
+   * A source is usually a CSS token name. It can also be a function returning a
+   * THREE.Color, for colours CSS expresses in a form THREE cannot parse — see
+   * washMaterial below.
+   *
+   * @type {Array<{material: THREE.Material, source: string | (() => THREE.Color)}>}
+   */
+  const tracked = [];
 
-  function track(material) {
-    materials.push(material);
+  function track(material, source = '--ink-structure') {
+    tracked.push({ material, source });
     return material;
   }
 
+  /** @param {string | (() => THREE.Color)} source */
+  function resolve(source) {
+    return typeof source === 'function' ? source() : readToken(source);
+  }
+
+  /** Unlit fill in the page's ink. */
   const flatMaterial = (opacity = 1) =>
     track(new THREE.MeshBasicMaterial({
-      color: readInk(),
+      color: readToken('--ink-structure'),
       transparent: opacity < 1,
       opacity,
       side: THREE.DoubleSide,   // blades are flat; without this they vanish edge-on
     }));
 
+  /**
+   * Unlit fill in the page's PAPER colour — for geometry that has to hide what is
+   * behind it rather than tint it. Opaque by default, which is the whole point.
+   */
+  const paperMaterial = (opacity = 1) =>
+    track(new THREE.MeshBasicMaterial({
+      color: readToken('--color-bg'),
+      transparent: opacity < 1,
+      opacity,
+      side: THREE.DoubleSide,
+    }), '--color-bg');
+
+  /**
+   * Paper with a trace of ink mixed in — the CSS `--wash` token, recomputed here.
+   *
+   * It cannot simply be read: `--wash` is declared as a color-mix(), and
+   * getComputedStyle hands back that function call as literal text rather than a
+   * resolved colour, which THREE.Color cannot parse. Lerping the two tokens it is
+   * built from gives the same result and keeps following both pickers.
+   *
+   * Used where geometry must occlude what is behind it AND stay distinguishable
+   * from it. Pure paper fails that second job over a light photograph.
+   *
+   * @param {number} [mix] - 0 is paper, 1 is ink.
+   * @param {number} [opacity]
+   */
+  const washMaterial = (mix = 0.1, opacity = 1) => {
+    // One resolver instance per material, reused on every theme change so the
+    // recolour cache can key on it.
+    const source = () => readToken('--color-bg').lerp(readToken('--ink-structure'), mix);
+    return track(new THREE.MeshBasicMaterial({
+      color: source(),
+      transparent: opacity < 1,
+      opacity,
+      side: THREE.DoubleSide,
+    }), source);
+  };
+
   const edgeMaterial = (opacity = 1) =>
     track(new THREE.LineBasicMaterial({
-      color: readInk(),
+      color: readToken('--ink-structure'),
       transparent: opacity < 1,
       opacity,
     }));
@@ -128,8 +204,12 @@ export function createScene(container, options = {}) {
   }
 
   function onThemeChange() {
-    const ink = readInk();
-    materials.forEach((m) => m.color.set(ink));
+    // Cache one Color per source rather than re-reading computed style per material.
+    const cache = new Map();
+    tracked.forEach(({ material, source }) => {
+      if (!cache.has(source)) cache.set(source, resolve(source));
+      material.color.set(cache.get(source));
+    });
   }
   document.addEventListener('themechange', onThemeChange);
 
@@ -178,5 +258,9 @@ export function createScene(container, options = {}) {
     renderer.domElement.remove();
   }
 
-  return { scene, camera, renderer, onFrame, flatMaterial, edgeMaterial, flatObject, dispose };
+  return {
+    scene, camera, renderer, onFrame,
+    flatMaterial, paperMaterial, washMaterial, edgeMaterial, flatObject,
+    dispose,
+  };
 }
