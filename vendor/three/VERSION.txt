@@ -1,0 +1,4 @@
+three.js 0.187.0
+Source: https://unpkg.com/three@0.187.0/build/
+Files:  three.module.js, three.core.js (the module imports the core by relative path)
+Licence: MIT, see LICENSE

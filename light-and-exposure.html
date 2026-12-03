@@ -45,7 +45,14 @@
       as documentary or photojournalism.
     </p>
 
-    <!-- TODO(Ticket 5): the aperture blades scene mounts into this frame. -->
+    <div class="scene-frame" id="aperture-scene">
+      <!-- TODO(Ticket 5): the real aperture blades mount here, over a photograph.
+           Until then this frame holds a smoke test proving the renderer works. -->
+    </div>
+    <p class="caption">
+      A placeholder shape, drawn the way every 3D scene on this site will be: flat
+      fill, ink outline, no lighting. Change the ink colour in the nav and it follows.
+    </p>
   </div>
 
   <div style="--i:4">
@@ -81,5 +88,34 @@
 -->
 
 <script type="module" src="assets/js/nav.js"></script>
+
+<script type="module">
+  /*
+   * TICKET 4 SMOKE TEST — replaced by aperture.js in Ticket 5.
+   *
+   * Exists to prove four things that are each silent when broken: the container
+   * has non-zero height, the canvas is transparent, resize is handled, and the
+   * colour pickers reach the 3D. A nine-sided prism because the aperture has nine
+   * blades, so this is roughly the shape the real scene starts from.
+   */
+  import { createScene, THREE } from './assets/js/lib/scene-setup.js';
+
+  const container = document.getElementById('aperture-scene');
+  if (container) {
+    const ctx = createScene(container, { fov: 40 });
+    ctx.camera.position.set(0, 2.5, 9);
+    ctx.camera.lookAt(0, 0, 0);
+
+    const ring = ctx.flatObject(new THREE.CylinderGeometry(3, 3, 0.5, 9), 0.25);
+    ctx.scene.add(ring);
+
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce) {
+      ring.rotation.set(0.35, 0.4, 0);   // a fixed, legible angle instead of motion
+    } else {
+      ctx.onFrame((dt) => { ring.rotation.y += dt * 0.35; });
+    }
+  }
+</script>
 </body>
 </html>

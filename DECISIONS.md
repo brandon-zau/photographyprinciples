@@ -394,3 +394,126 @@ only measuring it showed the difference.
 
 The reference is credited here and belongs in the About & Credits page: Simon
 Rosbach, *Timeline · months*, 2026.
+
+---
+
+## 2026-12-02 — Ticket 3: the site shell
+
+### One nav, rendered from one list
+
+Every page carried its own hand-copied `<div class="menu">`, pasted **inside
+`<head>`** — invalid, and rendering only because browsers error-recover. Five copies
+meant five chances to drift, and they had already drifted: the same page was
+"Light/Exposure" on three pages and "Light & Exposure" on a fourth.
+
+`nav.js` now renders one nav from one `PAGES` array. The active link carries
+`aria-current="page"`, so the current page is *announced* to a screen reader rather
+than only underlined for people who can see it.
+
+The markup stays a template literal rather than `fetch('nav.html')`. A fetched local
+partial is blocked by CORS under `file://`, and the demo may need to run from disk.
+
+Labels are lowercase to match the design but stay full words — `light & exposure`,
+not the preview's clipped `light`. A teaching site should not make a beginner guess.
+
+Camera Technology is deliberately absent from the nav. The page has no content yet,
+and shipping an empty page is worse than a nav that grows in Ticket 8.
+
+### `theme.js`, and who starts it
+
+The colour controls moved out of the preview into a module every page gets. `nav.js`
+calls `initTheme()` directly after mounting rather than letting `theme.js`
+self-invoke: the controls do not exist until the nav renders, and expressing that
+through `<script>` order across five separate files is fragile — one reordered tag
+and the pickers silently stop working.
+
+### Prose ported verbatim
+
+~3,100 words moved across unchanged. Exactly **1 of the 13** photographs the old
+pages referenced still exists (`_R001862_`), which matches what was predicted at
+scoping. It is restored on `composition.html` with a caption quoting its real EXIF.
+The other twelve are dropped rather than replaced, with a TODO naming them.
+
+That leaves prose saying "the photo below" and "here, the two wide recievers" with
+nothing below them. Flagged rather than patched, because rewriting is a separate
+decision from rebuilding.
+
+### Deletions
+
+`style1.css`, `script.js`, `scriptC.js`. The two scripts threw a `TypeError` on every
+page load — they ended by binding a listener to a `.navbar-toggle` present in no page
+— so removing them is a strict improvement rather than a trade.
+
+`darkroom.js`'s stub was also realigned. Its `DEFAULTS` still described the
+whole-page purple→black fade that Ticket 2b replaced, and `interpolateColor()` was
+scaffolding for a JS colour lerp the design no longer uses. Left alone, it would have
+led Ticket 7 to build the wrong thing carefully.
+
+### Process amendment
+
+An earlier entry recorded "No pull requests — sole contributor, and the review step
+would be ceremony rather than review." Three PRs have since been merged, so the log
+disagreed with the history.
+
+Pull requests are in fact worth it here, for a reason that has nothing to do with
+review: each one is a durable, readable record of what a ticket changed and why,
+attached to the diff. For a solo project that is documentation, not ceremony — and
+this project is graded partly on being able to explain its own process.
+
+---
+
+## 2026-12-02 — Ticket 4: three.js, vendored
+
+### Pinned at r187, vendored, two files
+
+`vendor/three/` holds `three.module.js` and `three.core.js` at **0.187.0**, MIT, with
+the licence committed alongside.
+
+Two files, not one: modern three splits the core out, and `three.module.js` imports
+`./three.core.js`. Vendoring only the entry point would have produced a 404 at
+runtime — and only at runtime, since nothing earlier would complain.
+
+A CDN was never an option. `CLAUDE.md` requires surviving a classroom with no wifi,
+and this project already lost its 3D camera once to exactly that: the 2023
+`index.html` pulled three r87 and `GLTFLoader` from unpkg and GSAP over `http://`,
+which any HTTPS host blocks as mixed content.
+
+### No importmap
+
+The internal import is relative, so there are no bare specifiers to resolve and an
+importmap would buy nothing. The earlier stub assumed one; that comment was wrong and
+has been corrected.
+
+Worth recording for later: addons under `examples/jsm` **do** import a bare `"three"`,
+so adding one — `OrbitControls`, say — would force an importmap after all. Neither
+planned scene needs orbiting, because the rotatable camera was cut.
+
+### The scenes are flat, and there are no lights
+
+A conventionally lit three.js scene would be the one element on a duotone page that
+did not get the memo — a shaded widget embedded in a flat poster. So scenes use
+`MeshBasicMaterial` (unlit) in the page's ink at varying opacity, plus
+`EdgesGeometry` outlines, on a transparent canvas so `.scene-frame`'s own background
+shows through.
+
+The earlier stub exported `addStandardLights()`. It was deleted rather than
+implemented — deciding this *before* Ticket 4 rather than after is why that function
+never got written.
+
+### Materials are registered, because WebGL cannot read CSS
+
+The live colour pickers recolour the page through CSS custom properties, which
+three.js materials cannot see. Without a hook, moving the ink picker would have
+recoloured everything *except* the canvas.
+
+So `createScene()` tracks every material it creates and recolours them on a
+`themechange` event dispatched by `theme.js`. Verified end to end in headless Chrome:
+moving the ink from `#c095ff` to `#22cc88` updates both the fill and the edge
+material.
+
+### Verified, not assumed
+
+Headless Chrome against the real page confirms three.js r187 creates a canvas at
+**701×438** — non-zero, and exactly the 16:10 that `.scene-frame` specifies. That is
+the failure this design was most exposed to: a container that collapses takes the
+canvas with it silently, with no console error to find.
