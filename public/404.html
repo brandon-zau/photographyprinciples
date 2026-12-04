@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="That page does not exist. Start again from light and exposure, composition, or story and narrative." />
+  <title>Page not found &middot; Photography Principles</title>
+
+  <!--
+    THE ONLY PAGE ON THIS SITE WITH A <base> TAG. Do not copy this to another page.
+
+    Cloudflare Pages serves this file AT THE URL THE VISITOR ASKED FOR, not at
+    /404.html. So a miss at /foo/bar makes relative paths resolve against /foo/,
+    and "assets/css/base.css" would be fetched from /foo/assets/css/base.css --
+    an unstyled page. It hits the navigation too: nav.js builds bare relative
+    hrefs, so every nav link on a deep 404 would point at another 404.
+
+    One <base href="/"> fixes the stylesheets, the nav.js src, and every link the
+    nav generates. It is safe here because *.pages.dev serves at the domain root;
+    if this site ever moves under a subpath, this value has to change with it.
+  -->
+  <base href="/" />
+
+  <link rel="stylesheet" href="assets/css/base.css" />
+  <link rel="stylesheet" href="assets/css/components.css" />
+</head>
+<body>
+
+<nav class="site-nav" id="site-nav"></nav>
+
+<main class="container stagger">
+
+  <h1 style="--i:0">page not found</h1>
+
+  <p style="--i:1">
+    There is nothing at that address. It was probably mistyped, or it pointed at a
+    page that has since been renamed.
+  </p>
+
+  <div style="--i:2">
+    <h2>where to go instead</h2>
+    <ul>
+      <li><a href="light-and-exposure.html">light &amp; exposure</a> — aperture, shutter speed and ISO, and how they trade against each other.</li>
+      <li><a href="composition.html">composition</a> — how arranging what is in the frame decides what a viewer looks at.</li>
+      <li><a href="story-and-narrative.html">story &amp; narrative</a> — using photographs to tell something longer than one moment.</li>
+      <li><a href="index.html">start from the beginning</a></li>
+    </ul>
+  </div>
+
+</main>
+
+<script type="module" src="assets/js/nav.js"></script>
+</body>
+</html>
