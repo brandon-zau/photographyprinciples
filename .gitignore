@@ -4,9 +4,9 @@
 
 # Raw photo originals — Brandon's staging area for selects.
 # These are full-resolution camera files (6000x4000, up to 23 MB each; ~352 MB total).
-# They must NEVER be committed: git history is permanent, and GitHub Pages would
-# choke serving them. Web-sized derivatives go in assets/media/photos/ instead,
-# and those ARE committed. See README.md > Photos.
+# They must NEVER be committed: git history is permanent, and no static host should
+# be asked to serve 23 MB JPEGs. Web-sized derivatives go in
+# public/assets/media/photos/ instead, and those ARE committed. See README.md > Photos.
 /media/
 
 # Editor noise
@@ -17,3 +17,9 @@
 # Claude Code: machine-local permission state. Project tooling in
 # .claude/commands/ IS committed; this file is per-machine and is not.
 .claude/settings.local.json
+
+# Unused audio prompt. The clip is not original work (see DECISIONS.md), nothing
+# on the site references it, and it was 38% of the deployed payload. Kept on disk
+# as a local reference; never deployed. If the audio walkthrough is ever revived
+# it must be original narration, which can live here under the same rule.
+/public/assets/media/audio/

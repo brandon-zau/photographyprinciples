@@ -1100,3 +1100,138 @@ now calls `document.activeElement.blur()`.
   fade and reads fine, but `--w` is set in the markup if Brandon wants it pulled back.
 - Dots 4 and 5 sit within a percent or two of dead-centre on their phones. Visibly on
   them; not worth another pass.
+
+---
+
+## 2026-12-04 — Ticket 7: deploying, and the scope that got cut to do it
+
+The site had never been deployed. It presented in four days. Everything below is a
+decision about shipping, not about teaching, and the scope cuts are the honest part.
+
+### No API, and no database, for serving the photographs
+
+The question was whether the photographs needed an API and a database behind them, or
+object storage at minimum. They do not, and the reasoning generalises: a database stores
+rows, and photographs are files.
+
+There is no query here. No search, no uploads, no per-user views, no state. The photo
+set is fixed when the commit is made and referenced by literal paths in the HTML, and
+the site makes zero `fetch()` calls, has no JSON data files, no endpoints and no forms.
+An API would hand back the same fourteen files a CDN hands back, slower, from a free
+tier that sleeps after inactivity — and the failure mode is a loading spinner in front
+of a class while a container cold-starts. It would also reintroduce mixed-content and
+CORS failures, which is the exact category that broke the 2023 site.
+
+Object storage (S3, R2, Cloudinary) was rejected on the same grounds one tier down. It
+is the right move when image payload outgrows what belongs in git — hundreds of
+megabytes, or images that change without a redeploy. The served photographs total
+3.4 MB against GitHub's 1 GB soft warning, about a hundredfold headroom, and the
+existing split already solves the real problem: `media/` holds 372 MB of 6000x4000
+originals and is gitignored, while only the `-900`/`-1600` derivatives are committed.
+Remote URLs would also break the offline guarantee that vendoring three.js exists to
+provide.
+
+### Cloudflare Pages, not GitHub Pages
+
+The requirement is a public site with private source. GitHub Pages on a free personal
+plan serves public repositories only, so using it would have meant making the whole
+repository — history included — public. Cloudflare Pages connects private repositories
+on its free plan, which is the entire reason for the switch.
+
+This also deleted a trap rather than patching it. GitHub Pages runs Jekyll by default,
+and Jekyll silently ignores any path beginning with an underscore. Every one of the
+fourteen served photographs is named `_DSC…`, `_AAA…` or `_R…`, so a GitHub Pages deploy
+would have 404'd all of them while the text and layout rendered perfectly — a failure
+that looks like a caching problem and would have been found, at best, the night before
+the presentation. The fix there is an empty `.nojekyll` file. Cloudflare does not run
+Jekyll, so no file is needed.
+
+### Pages, not Workers, against Cloudflare's own advice
+
+Cloudflare's Pages overview now reads "For new static sites and full-stack applications,
+start with Cloudflare Workers." This project went with Pages anyway, deliberately.
+
+That line is platform strategy, not a capability claim. Nothing in Cloudflare's
+documentation marks Pages deprecated or in maintenance — it is still "available on all
+plans" with Git deploys fully documented, and their own migration guide treats moving as
+optional. Against that, Pages wins concretely for this site on three points: it serves
+`404.html` automatically where Workers requires setting `not_found_handling` explicitly;
+it needs no configuration file at all where Workers requires a `wrangler.toml` with
+`name`, `compatibility_date` and an `[assets]` directory even with no script; and it
+excludes `.git`, `.DS_Store` and `node_modules` on its own where Workers uploads
+everything unless an `.assetsignore` is written by hand. Free-tier limits do not enter
+into it: 46 files against a 20,000-file cap.
+
+The usual argument for Workers is room to add server logic later. There is no later.
+The project is finished Monday, and choosing the more capable platform for a capability
+this site will never use is how a two-hour job becomes a five-hour one.
+
+### `public/`, so the served root is not the repository root
+
+Pages serves whatever is in the build output directory. Pointing it at the repository
+root would have published `CLAUDE.md` — which quotes the professor's emailed feedback
+verbatim — along with this file, the README and `design/`, all at guessable URLs. A
+private repository does not prevent that; only controlling the served root does, and
+Pages has no ignore-file mechanism to lean on.
+
+So the five pages, `assets/` and `vendor/` moved into `public/`, which is now exactly
+what ships. Nothing inside the site needed rewriting, because every internal path is
+relative and stayed within the moved subtree — the only casualty was
+`design/preview.html`, which sits outside `public/` and had its references repointed.
+
+### What was cut, and why it is not a defect
+
+**The darkroom.** Cut for time, not rejected. Its CSS survives, labelled inert, because
+it records real contrast work and `design/preview.html` holds a working reference; the
+stub script that never had an implementation is deleted.
+
+**The focal-length scene — the second three.js scene.** This one matters, because the
+approved proposal promised "at least two three.js models" and the site ships with one.
+The design was fully worked out before it was cut: the trick is that changing focal
+length must change `camera.fov` *and* dolly the camera so the subject holds its
+on-screen size, since without the dolly it is a zoom slider that teaches nothing. The
+camera distance works out to exactly `0.128788 × f` metres, so a 200mm lens stands 12.5
+times further back than a 16mm one to frame a person identically — and the frame height
+at the subject stays 3.0909 m at every one of the seven focal lengths, which is the
+invariant that proves the dolly is right. Depth of field was to be drawn literally, as a
+shaded band, rather than faked with optical blur.
+
+It was cut because it is roughly two hours of work on the Friday before a Monday
+presentation, with a reflection memo still to write, and because the site already
+demonstrates interactivity and multiple modes through four other pieces: the aperture
+scene, two composition walkthroughs, the shutter-speed element and the rule-of-thirds
+overlay. `focal-length.js` stays in the tree as a documented stub rather than being
+deleted, so the reasoning survives.
+
+The honest handling is disclosure, not silence: the professor invited re-scoping, and
+this belongs in the progress check-in email alongside the live URL.
+
+**The audio prompt.** Always the designated first cut. The existing clip is not original
+work, so it is now untracked and ignored rather than deployed — publishing someone
+else's audio under this project's name was a worse problem than the 3.6 MB.
+
+### Verification
+
+Over a local server from `public/`, before any of this was committed:
+
+- all five pages, both stylesheets, every module, both three.js files, the fonts and
+  the photographs return 200 after the move
+- no absolute paths and no parent-escaping paths anywhere under `public/`; the three
+  relative climbs that exist (`../../../vendor`, `../../vendor`, `../lib`) all resolve
+  inside it
+- `404.html` serves, and every root-absolute target its `<base href="/">` resolves to
+  returns 200
+
+### Noted
+
+- `composition.html` cites Reuben Radding over `http://`. Checked: the `https://`
+  version fails with a certificate-name mismatch while `http://` returns 200, so
+  "upgrading" it would turn a working citation into a security interstitial. It is a
+  link in prose, not a subresource, so nothing is blocked. Left alone on purpose.
+- `story-and-narrative.html` is still text-only — no photographs, no interaction. The
+  site as a whole clears the "cannot be purely textual" bar through the other modules,
+  but that page is the thinnest thing in the project and the cheapest remaining
+  improvement, since `media/` already holds folders named `moments/`, `emotion/`,
+  `community/` and `action/`.
+- `camera.gltf` (47 KB) is still in the tree and referenced by nothing. The 3D camera
+  model it belongs to is parked, not rejected. Harmless at this size.
