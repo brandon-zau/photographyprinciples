@@ -13,10 +13,11 @@ By Brandon Zau.
 **You must serve it over HTTP. Do not open the HTML files by double-clicking them.**
 
 ```bash
-python3 -m http.server 8000
+cd public && python3 -m http.server 8000
 ```
 
-Then open <http://localhost:8000>.
+Then open <http://localhost:8000>. Serve from `public/`, not the repository root:
+`public/` is exactly what gets deployed, so serving it is what the live site does.
 
 Opening a page as `file://` will appear to work and then fail in a confusing way:
 browsers block ES modules loaded over the `file://` protocol for security reasons, so
@@ -25,23 +26,36 @@ If a page looks like it lost its JavaScript, check the protocol in the address b
 
 ## Deploying
 
-GitHub Pages, served from `main` at the repository root. Every merge to `main`
-publishes. There is no build step and no dependency install — what is in the repo is
-what gets served.
+Cloudflare Pages, connected to this repository, publishing the `public/` directory
+from `main`. Every merge to `main` redeploys; every pull request gets its own
+preview URL. There is no build step and no dependency install — what is in
+`public/` is what gets served.
+
+The repository stays **private** while the site is public. That is the whole
+reason for Cloudflare rather than GitHub Pages, which on a free personal plan
+serves public repositories only.
+
+`public/` exists so that the served root is not the repository root. Anything
+outside it — `CLAUDE.md`, `DECISIONS.md`, this README, `design/` — is part of the
+project but is deliberately not reachable over HTTP.
 
 ## Project layout
 
 ```
-*.html                    one file per module, at the root so Pages serves them directly
-assets/css/               base.css (tokens, type) + components.css (page furniture)
-assets/js/nav.js          the one copy of the site navigation
-assets/js/darkroom.js     the scroll-driven darkroom effect
-assets/js/lib/            shared three.js boilerplate
-assets/js/scenes/         one file per interactive 3D scene
-assets/media/photos/      web-sized photographs (committed)
-assets/media/models/      3D model files
-vendor/three/             pinned three.js build, vendored deliberately
+public/                   THE DEPLOYED SITE. Everything outside it is not served.
+  *.html                  one file per module, plus 404.html
+  assets/css/             base.css (tokens, type) + components.css (page furniture)
+  assets/js/nav.js        the one copy of the site navigation
+  assets/js/lib/          shared three.js boilerplate
+  assets/js/scenes/       one file per interactive 3D scene
+  assets/media/photos/    web-sized photographs (committed)
+  assets/media/models/    3D model files
+  vendor/three/           pinned three.js build, vendored deliberately
+  vendor/fonts/           self-hosted Inter
+
+design/                   design reference pages, not part of the site
 media/                    raw photo originals (NOT committed - see below)
+CLAUDE.md                 project brief and working guidelines
 DECISIONS.md              running log of what was chosen and why
 ```
 
@@ -57,7 +71,7 @@ There are two photo folders and the difference matters.
 
 `media/` is a staging area for selecting and organising shots. It is roughly 350 MB
 and is deliberately kept out of version control: git history is permanent, so a single
-careless commit would weigh the repository down forever, and GitHub Pages should never
+careless commit would weigh the repository down forever, and a static host should never
 be asked to serve 23 MB JPEGs to a browser.
 
 The originals retain their EXIF data, so the camera settings quoted in a caption can be
