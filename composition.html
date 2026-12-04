@@ -36,14 +36,77 @@
     objects, people, events, or forms that are in the forefront of a photographer's
     attention when making the fine framing decisions are the recipients of the frame's
     emphasis. The frame resonates off them and, in turn, draws the viewer's attention
-    to them." (1) Shore argues that the frame can be active or passive. An passive
+    to them." (1) Shore argues that the frame can be active or passive. An active
     frame of a photograph has its elements and subjects contained within the borders
-    of the photo and it's frame, thus serving as something external of a larger world.
-    However, an active frame frame of a photograph is the opposite: when a photograph
-    is connected to the larger world through the photographer's elements. An active
+    of the photo and its frame, rather than serving as a fragment of a larger world.
+    However, a passive frame of a photograph is the opposite: when a photograph
+    is connected to the larger world through the photographer's elements. A passive
     frame implements its subjects to seemingly come in or out of the photograph from
     an external world, creating a more dynamic and emotional photograph.
   </p>
+
+  <!--
+    The framing example. Source file: media/moments/_DSC1875.jpg -> _DSC1875-1600.jpg
+
+    It carries --i:3, the SAME index as the paragraph above rather than its own. A
+    duplicate index is harmless to .stagger > * and means the paragraph and the
+    photograph that illustrates it rise together, which is what they are. The
+    alternative was renumbering every --i below this point for no gain.
+  -->
+  <figure class="walkthrough framing" id="framing" data-state="0" tabindex="0" role="group"
+          aria-label="Active frame walkthrough, four steps. Press space to go forward, or the left and right arrow keys to move back and forth.">
+
+    <div class="walkthrough__frame">
+      <img src="assets/media/photos/_DSC1875-1600.jpg"
+           alt="A coach sits grinning while a player shaves a stripe through his hair with clippers; a ring of teammates presses in around them holding up phones, and an out-of-focus jersey and shoulder fill the left and right edges of the frame." />
+
+      <!-- Step 1. --w is the reach of each gradient, so retuning them to the
+           photograph is a markup edit rather than a stylesheet one. -->
+      <span class="walkthrough__layer framing__edge framing__edge--left"  style="--w:33%"></span>
+      <span class="walkthrough__layer framing__edge framing__edge--right" style="--w:15%"></span>
+
+      <!-- Step 2. Same six points as the dots below, in order, closed back to the
+           start. Edit a dot's --x/--y and this polygon has to follow.
+           The last edge runs along y=78%, which is below the coach's head (roughly
+           y 39-66%) - that is what makes the ring close UNDER the action rather
+           than across his face. -->
+      <svg class="walkthrough__layer framing__ring" viewBox="0 0 100 100"
+           preserveAspectRatio="none" aria-hidden="true">
+        <polygon points="13,78 33,27 60,5 74,21 87,28 93,78" />
+      </svg>
+
+      <span class="walkthrough__layer walkthrough__dot" style="--x:13%; --y:78%"></span><!-- left foreground, the blurred player -->
+      <span class="walkthrough__layer walkthrough__dot" style="--x:33%; --y:27%"></span><!-- phone, the girl in white -->
+      <span class="walkthrough__layer walkthrough__dot" style="--x:60%; --y:5%"></span><!-- phone, held highest -->
+      <span class="walkthrough__layer walkthrough__dot" style="--x:74%; --y:21%"></span><!-- the red phone -->
+      <span class="walkthrough__layer walkthrough__dot" style="--x:87%; --y:28%"></span><!-- phone, far right -->
+      <span class="walkthrough__layer walkthrough__dot" style="--x:93%; --y:78%"></span><!-- right foreground, the shoulder -->
+
+      <!-- Step 3. Four spans, each drawing two borders - the same construction as
+           .viewfinder__corner, and for the reason recorded there. -->
+      <span class="walkthrough__layer framing__corner framing__corner--tl"></span>
+      <span class="walkthrough__layer framing__corner framing__corner--tr"></span>
+      <span class="walkthrough__layer framing__corner framing__corner--bl"></span>
+      <span class="walkthrough__layer framing__corner framing__corner--br"></span>
+    </div>
+
+    <figcaption>
+      <div class="walkthrough__narration" aria-live="polite">
+        <p data-step="0">The photograph on its own. Before anything is drawn over it, notice where your eye settles.</p>
+        <p data-step="1">First, the foreground. The player reacting on the left and the edge of a shoulder on the far right are both out of focus and both pressed hard against the edge of the frame. Dimmed here so you can see them for what they are — the near layer, holding in the sides.</p>
+        <p data-step="2">Now the phones. Connecting them picks out a natural frame, and what that frame contains is the player shaving the coach's head — the central element of the story of this situation.</p>
+        <p data-step="3">An active frame: the structure of the picture begins at the edges and works inward. The blurred jersey on the left and the shoulder on the right close the scene off, so what we get is a self-isolated world living inside the photograph rather than a fragment of something continuing past its edges.</p>
+      </div>
+
+      <p class="walkthrough__legend">
+        <kbd>space</kbd> next
+        <span aria-hidden="true">/</span>
+        <kbd>&#8592;</kbd> <kbd>&#8594;</kbd> back and forth
+      </p>
+
+      <span class="photo-figure__exif">Nikon Z 6II · 28 mm · f/2.8 · 1/125 s · ISO 1250</span>
+    </figcaption>
+  </figure>
 
   <p style="--i:4">
     As photography is static and only captures moments, Shore writes that "the
@@ -119,6 +182,66 @@
       unique composition tips that photographers learn because of how simple, yet
       effective it is!
     </p>
+
+    <!--
+      The walkthrough. Source file named in the documentation:
+        media/moments/_DSC3342.jpg  ->  _DSC3342-1600.jpg
+
+      tabindex + role + aria-label are what make the keys legal: the figure enters
+      the tab order, announces what it is and what the keys do, and shows a focus
+      ring, so the listener in composition-overlay.js can safely be scoped to it
+      instead of to the whole document.
+
+      data-state is the single source of truth. It starts at 0 in the markup so the
+      photograph is already correct before any JavaScript runs.
+    -->
+    <figure class="walkthrough thirds" id="thirds" data-state="0" tabindex="0" role="group"
+            aria-label="Rule of thirds walkthrough, four steps. Press space to go forward, or the left and right arrow keys to move back and forth.">
+
+      <div class="walkthrough__frame">
+        <img src="assets/media/photos/_DSC3342-1600.jpg"
+             alt="Students and a teacher on a field at the end of a tug-of-war. A teacher at the left has both arms thrown up; two students embrace at the upper right; a girl lies laughing on the grass at the right; a student in a banana hood sits at the lower left." />
+
+        <svg class="walkthrough__layer thirds__grid" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          <line x1="33.333" y1="0" x2="33.333" y2="100" />
+          <line x1="66.667" y1="0" x2="66.667" y2="100" />
+          <line x1="0" y1="33.333" x2="100" y2="33.333" />
+          <line x1="0" y1="66.667" x2="100" y2="66.667" />
+        </svg>
+
+        <!-- Same four points as the dots below, in reading order and closed back
+             to the start. Edit a dot's --x/--y and this polygon has to follow. -->
+        <svg class="walkthrough__layer thirds__path" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          <polygon points="14,25 71,21 77,55 17,51" />
+        </svg>
+
+        <span class="walkthrough__layer walkthrough__dot" style="--x:14%; --y:25%"></span><!-- teacher, arms up -->
+        <span class="walkthrough__layer walkthrough__dot" style="--x:71%; --y:21%"></span><!-- the two students hugging -->
+        <span class="walkthrough__layer walkthrough__dot" style="--x:77%; --y:55%"></span><!-- girl laughing on the grass -->
+        <span class="walkthrough__layer walkthrough__dot" style="--x:17%; --y:51%"></span><!-- seated student, banana hood -->
+      </div>
+
+      <figcaption>
+        <!--
+          One narration line per state, kept in the markup rather than in the
+          module so the copy can be edited without touching JavaScript. Line 0 is
+          visible as written; the module hides the rest on mount, which is why
+          nothing is announced to a screen reader on page load.
+        -->
+        <div class="walkthrough__narration" aria-live="polite">
+          <p data-step="0">The photograph on its own. Before anything is drawn over it, notice where your eye goes first.</p>
+          <p data-step="1">First, let's give ourself the rule of thirds guidelines.</p>
+          <p data-step="2">Let's look at each individual element in relation to the image's guidelines and identify them.</p>
+          <p data-step="3">Notice the horizontal and vertical hierarchy the photo creates, their relation with the foreground and background, and finally, how it tells the story of this photo.</p>
+        </div>
+
+        <p class="walkthrough__legend">
+          <kbd>space</kbd> next
+          <span aria-hidden="true">/</span>
+          <kbd>&#8592;</kbd> <kbd>&#8594;</kbd> back and forth
+        </p>
+      </figcaption>
+    </figure>
   </div>
 
   <div style="--i:9">
@@ -206,5 +329,16 @@
 -->
 
 <script type="module" src="assets/js/nav.js"></script>
+
+<script type="module">
+  import { initCompositionOverlay } from './assets/js/composition-overlay.js';
+
+  // Two independent sequences on one page. Each listener is scoped to its own
+  // figure, so keys only ever step the one that has focus.
+  ['framing', 'thirds'].forEach((id) => {
+    const figure = document.getElementById(id);
+    if (figure) initCompositionOverlay(figure);
+  });
+</script>
 </body>
 </html>

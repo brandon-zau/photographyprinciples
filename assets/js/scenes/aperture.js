@@ -68,6 +68,42 @@ export function relativeLight(fStop) {
 }
 
 /**
+ * The dimmest the photograph behind the iris is allowed to get, at f/22.
+ *
+ * A floor, and an openly chosen one. See brightnessFor.
+ */
+export const MIN_BRIGHTNESS = 0.3;
+
+/**
+ * How bright the photograph behind the iris should be at a given f-stop.
+ *
+ * WHY THIS EXISTS
+ * "How much light" was the headline quantity of this whole section and the one thing
+ * you could not see: it was carried by the size of the hole and by a percentage in
+ * small type. Now the scene visible through the hole actually darkens as the blades
+ * close, so a reader sees twelve percent rather than reading the number twelve.
+ *
+ * WHY IT IS COMPRESSED, AND WHY LINEAR IN STOPS
+ * Faithful would be useless. f/1.4 to f/22 is about eight stops — a factor of ~250 —
+ * so a literal curve is black from f/8 down and the panel stops teaching anything.
+ *
+ * Stepping brightness evenly per STOP rather than per unit of light is not an
+ * arbitrary fudge. Each stop halves the light, and human brightness perception is
+ * roughly logarithmic, so equal stops are already roughly equal perceptual steps.
+ * Even steps per stop is the closest honest reading of "one stop darker" that stays
+ * visible all the way down. The floor at MIN_BRIGHTNESS is the frank compromise, and
+ * the caption on the page says the dimming is compressed.
+ *
+ * @param {number} fStop
+ * @returns {number} 1 at f/1.4 .. MIN_BRIGHTNESS at f/22
+ */
+export function brightnessFor(fStop) {
+  const stopsDown = -Math.log2(relativeLight(fStop));
+  const span = -Math.log2(relativeLight(F_STOPS[F_STOPS.length - 1]));
+  return 1 - (stopsDown / span) * (1 - MIN_BRIGHTNESS);
+}
+
+/**
  * How far open the blades sit, as a fraction, for a given f-stop.
  * Driven off aperture DIAMETER (1/N) rather than the index in F_STOPS, so the
  * movement matches physics: big changes at the wide end, almost none past f/8.
@@ -78,6 +114,48 @@ export function bladeOpening(fStop) {
   const widest = 1 / F_STOPS[0];
   const narrowest = 1 / F_STOPS[F_STOPS.length - 1];
   return (1 / fStop - narrowest) / (widest - narrowest);
+}
+
+/**
+ * Peak background blur, in CSS pixels, reached at f/1.4.
+ *
+ * Named rather than inlined because it is a LOOK, tuned against the panel it renders
+ * in. The earlier value of 14 was chosen when the photograph spanned the full content
+ * width; in the split the panel is roughly half that, and the same number read as
+ * mush rather than as a soft background.
+ */
+export const MAX_BLUR = 10;
+
+/**
+ * How much the photograph's background is blurred at a given f-stop, in CSS pixels.
+ *
+ * Driven straight off bladeOpening, which is aperture DIAMETER rather than the index
+ * in F_STOPS. That is the physically right curve for blur as well as for the blades:
+ * the blur circle of an out-of-focus point scales with the diameter of the opening,
+ * so most of the change really does happen between f/1.4 and f/4 and almost none
+ * past f/8.
+ * @param {number} fStop
+ * @returns {number} pixels
+ */
+export function blurFor(fStop) {
+  return bladeOpening(fStop) * MAX_BLUR;
+}
+
+/**
+ * A plain-words reading of the depth of field at a given f-stop.
+ *
+ * Deliberately describes what is happening ON SCREEN rather than making an absolute
+ * claim. Real depth of field depends on focal length and subject distance as well as
+ * the f-number, so "f/5.6 is shallow" would be false for some lenses. What is always
+ * true, and is what this demo shows, is the direction of travel.
+ * @param {number} fStop
+ * @returns {string}
+ */
+export function depthOfFieldLabel(fStop) {
+  const t = bladeOpening(fStop);
+  if (t >= 0.55) return 'shallow — the background falls away';
+  if (t >= 0.19) return 'in between — the background softens';
+  return 'deep — sharp front to back';
 }
 
 /**
@@ -109,7 +187,11 @@ export function bladeAngleForStop(fStop) {
  *
  * @param {HTMLElement} container - element to render into.
  * @param {HTMLInputElement} slider - range input over F_STOPS indices.
- * @param {{fStopEl?: HTMLElement, lightEl?: HTMLElement, photoEl?: HTMLElement}} [els]
+ * @param {{fStopEl?: HTMLElement, lightEl?: HTMLElement, blurEl?: HTMLElement,
+ *          dofEl?: HTMLElement, scenePhotoEl?: HTMLElement}} [els]
+ *   - blurEl       the blurred copy in the depth-of-field panel (right)
+ *   - scenePhotoEl the photograph behind the iris (left), which dims rather than blurs
+ *   - lightEl / dofEl  the two text readouts under the slider
  * @returns {() => void} teardown
  */
 export function initApertureScene(container, slider, els = {}) {
@@ -212,9 +294,20 @@ export function initApertureScene(container, slider, els = {}) {
         ? `${pct.toFixed(pct < 10 ? 1 : 0)}% of the light at f/1.4`
         : `1/${Math.round(1 / relativeLight(fStop))} of the light at f/1.4`;
     }
-    if (els.photoEl) {
-      els.photoEl.style.setProperty('--aperture-blur', `${(bladeOpening(fStop) * 14).toFixed(2)}px`);
+    // LEFT panel — the lens. Both panels show the same photograph, and this one owns
+    // the light: it dims as the blades close. It is deliberately NOT blurred, so each
+    // panel keeps one job and the scene through a small hole stays legible.
+    if (els.scenePhotoEl) {
+      els.scenePhotoEl.style.setProperty('--aperture-light', brightnessFor(fStop).toFixed(3));
     }
+
+    // RIGHT panel — the picture that light makes. Only the blurred COPY is touched;
+    // the sharp copy beneath it never changes, which is what keeps the subject sharp
+    // at every f-stop.
+    if (els.blurEl) {
+      els.blurEl.style.setProperty('--dof-blur', `${blurFor(fStop).toFixed(2)}px`);
+    }
+    if (els.dofEl) els.dofEl.textContent = depthOfFieldLabel(fStop);
   }
 
   slider.addEventListener('input', update);

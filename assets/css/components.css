@@ -248,19 +248,23 @@ blockquote a:hover {
    --------------------------------------------------------------------------- */
 
 /*
- * A 2D CSS blur, NOT three.js depth of field. DECISIONS.md originally ruled out
- * optical blur because real bokeh needs EffectComposer + BokehPass — open-ended
- * work. filter: blur() costs nothing, so that reason no longer applies.
+ * The photograph behind the iris. It DIMS, it does not blur.
  *
- * Scaled up slightly so the blur bleeds past the crop; otherwise blurring pulls
- * the image edges inward and the frame shows through as a pale halo.
+ * It used to carry filter: blur(var(--aperture-blur)) across the whole frame, which
+ * was the wrong lesson twice over. Uniform blur over an entire photograph is not
+ * depth of field — depth of field means the subject holds while everything at
+ * another distance softens, and that now lives in .dof in the right-hand panel.
+ *
+ * What this panel owns is the OTHER consequence: how much of the scene's light the
+ * opening lets through. That was the headline quantity of the whole section and the
+ * one thing a reader could not see, because it was carried by the size of the hole
+ * and a percentage in small type. Now the scene behind the hole actually darkens as
+ * the blades close. See brightnessFor() in scenes/aperture.js for why the curve is
+ * compressed and why it steps evenly per stop rather than per unit of light.
  */
 .aperture-demo__photo {
   object-fit: cover;
-  /* Scaled up slightly so the blur bleeds past the crop; otherwise blurring pulls
-     the image edges inward and the frame shows through as a pale halo. */
-  transform: scale(1.06);
-  filter: blur(var(--aperture-blur, 0px));
+  filter: brightness(var(--aperture-light, 1));
   transition: filter .12s linear;
 }
 
@@ -591,4 +595,428 @@ blockquote a:hover {
 .camera-hub__hotspot:focus-visible {
   fill-opacity: 0.22;
   stroke-dasharray: none;
+}
+
+/* ---------------------------------------------------------------------------
+   EXPOSURE PAIR — two photographs side by side, for the shutter speed section.
+   The comparison between the two settings lines is the teaching, so the captions
+   have to sit level with each other rather than wherever the text happens to end.
+
+   The figures themselves are plain .photo-figure, the same component every other
+   captioned photograph on the site uses. An earlier version invented a per-photo
+   settings table here; reusing the established caption meant one mono line instead
+   of six rows, and it matches the rest of the site by construction.
+   --------------------------------------------------------------------------- */
+
+/*
+ * Two shared rows - photograph, then caption - via subgrid, so both settings lines
+ * land at the same height however many lines each caption runs to. Without it the
+ * right-hand caption (three lines) pushed its settings below the left-hand one, and
+ * a comparison you have to hunt across is not a comparison.
+ */
+.exposure-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: auto auto;
+  column-gap: var(--space-4);
+  row-gap: 0;
+  margin-top: var(--space-4);
+}
+
+.exposure-pair > .photo-figure {
+  grid-row: span 2;
+  display: grid;
+  grid-template-rows: subgrid;
+  margin-top: 0;   /* the pair owns the spacing above it */
+}
+
+/* Subgrid levels the two captions' tops, but the settings line is what gets compared
+   and it sits under a two-line caption on the left and a three-line one on the right.
+   Pushing it to the bottom of the shared row puts the two lines on the same baseline. */
+.exposure-pair > .photo-figure figcaption {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.exposure-pair > .photo-figure .photo-figure__exif { margin-top: auto; }
+
+/* Side by side stops helping once each frame is a couple of hundred pixels wide —
+   the frozen water droplets are the whole point of one of these and they vanish. */
+@media (max-width: 40rem) {
+  .exposure-pair { grid-template-columns: 1fr; row-gap: var(--space-4); }
+  .exposure-pair > .photo-figure { grid-row: auto; display: block; }
+  .exposure-pair > .photo-figure figcaption { display: block; height: auto; }
+  .exposure-pair > .photo-figure .photo-figure__exif { margin-top: var(--space-1); }
+}
+
+/* ---------------------------------------------------------------------------
+   WALKTHROUGH — the shared chrome for a stepped figure on composition.html.
+
+   Two of these now exist: the framing sequence and the rule-of-thirds sequence.
+   Everything here is what they have in common — the frame, the narration, the key
+   legend, the dots. What each one actually DRAWS lives in its own block below.
+
+   Cumulative states, selected by [data-state] on the figure. JavaScript only ever
+   changes that number, so the look of every step is editable here without opening
+   assets/js/composition-overlay.js.
+   --------------------------------------------------------------------------- */
+
+.walkthrough {
+  margin-top: var(--space-5);
+  /* The whole figure is the control, so the focus ring belongs around all of it,
+     caption included — that is the region the keys are listening in. */
+  border-radius: var(--radius);
+}
+
+.walkthrough__frame {
+  position: relative;
+  line-height: 0;              /* kills the inline-image descender gap */
+  cursor: pointer;             /* a click advances too; this is the affordance */
+}
+
+.walkthrough__frame img {
+  width: 100%;
+  display: block;
+  border-radius: 1px;
+  box-shadow: var(--shadow-photo);
+}
+
+/*
+ * Every overlay layer starts hidden and is revealed by a [data-state] rule in the
+ * blocks below. Fading rather than snapping makes it readable as "something was
+ * ADDED", which is the whole structure of a sequence. Under prefers-reduced-motion
+ * the global reset in base.css flattens this to an instant change, which is correct
+ * — the steps still happen, they just stop animating.
+ *
+ * One class on every layer, rather than a selector list naming each one, so adding
+ * a layer to either figure is a markup edit.
+ */
+.walkthrough__layer {
+  opacity: 0;
+  transition: opacity .3s var(--ease);
+  pointer-events: none;
+}
+
+/* Layers that cover the whole frame. Dots position themselves instead. */
+.walkthrough__layer:not(.walkthrough__dot):not(.framing__corner) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/*
+ * Dots are positioned spans, not SVG circles: inside a viewBox stretched to a
+ * photograph's 3:2, any circle is drawn as an ellipse. Each one sets its own
+ * --x/--y in the markup, so moving a dot is a markup edit.
+ *
+ * Offset with a negative margin rather than translate(-50%, -50%), which leaves
+ * the transform property free if these ever need to scale in.
+ */
+.walkthrough__dot {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: 13px;
+  height: 13px;
+  margin: -6.5px 0 0 -6.5px;
+  border-radius: 50%;
+  background: var(--color-safelight);
+  /* A ring in the page background separates the dot from whatever is behind it —
+     the red would otherwise sit almost invisibly on a red-brown running track. */
+  box-shadow: 0 0 0 2px var(--color-bg), 0 1px 3px rgba(0, 0, 0, .4);
+}
+
+.walkthrough figcaption {
+  margin-top: var(--space-2);
+  font-size: var(--size-caption);
+  color: var(--ink-soft);
+  line-height: 1.45;
+  max-width: var(--measure);
+}
+
+/*
+ * The narration swaps one line for another, and the lines are different lengths,
+ * so the legend under them would jump on every step. A min-height of three lines
+ * holds the space. Not a grid stack: that would mean keeping the inactive lines in
+ * the layout, where they stay selectable and get read out of turn.
+ */
+.walkthrough__narration {
+  min-height: calc(3 * 1.45em);
+}
+
+.walkthrough__narration p { margin-top: 0; }
+
+.walkthrough__legend {
+  margin-top: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--line);
+  font-family: var(--font-mono);
+  font-size: 0.69rem;
+  letter-spacing: 0.02em;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.walkthrough__legend kbd {
+  font: inherit;
+  padding: 1px 5px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--wash);
+  color: var(--ink-structure);
+}
+
+/* Separates the two halves of the legend without an extra element. */
+.walkthrough__legend span[aria-hidden] { color: var(--line); }
+
+/* The settings line describes the FILE, not the step, so it stays put at every
+   state rather than living inside the narration. */
+.walkthrough figcaption .photo-figure__exif { margin-top: var(--space-2); }
+
+/* ---------------------------------------------------------------------------
+   THIRDS — what the rule-of-thirds sequence draws.
+   0 bare · 1 guidelines · 2 dots on the subjects · 3 lines between them
+   --------------------------------------------------------------------------- */
+
+.thirds[data-state="1"] .thirds__grid,
+.thirds[data-state="2"] .thirds__grid,
+.thirds[data-state="3"] .thirds__grid,
+.thirds[data-state="2"] .walkthrough__dot,
+.thirds[data-state="3"] .walkthrough__dot,
+.thirds[data-state="3"] .thirds__path { opacity: 1; }
+
+/*
+ * The guidelines are white with a dark shadow, NOT var(--line).
+ *
+ * Every other hairline on this site is the duotone ink, and this one deliberately
+ * is not: --line is the structure color at 35% alpha, which disappears completely
+ * over a bright sky and over a yellow shirt. A line that is invisible across half
+ * the photograph cannot teach anything. White plus a shadow is the one combination
+ * that stays legible over both ends of this frame.
+ *
+ * vector-effect is load-bearing for the same reason it is on .viewfinder__grid:
+ * the viewBox is stretched with preserveAspectRatio="none", so without it the
+ * horizontal and vertical lines scale by different factors and render at visibly
+ * different thicknesses.
+ */
+.thirds__grid line {
+  stroke: rgba(255, 255, 255, .9);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.thirds__grid { filter: drop-shadow(0 0 1.5px rgba(0, 0, 0, .55)); }
+
+/* The reading order. A polygon survives the stretched viewBox because a straight
+   line between two relative points is still straight under a non-uniform scale —
+   which is exactly what a circle would NOT do, and why the dots are spans. */
+.thirds__path polygon {
+  fill: none;
+  stroke: var(--color-safelight);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.thirds__path { filter: drop-shadow(0 0 2px rgba(0, 0, 0, .4)); }
+
+/* ---------------------------------------------------------------------------
+   FRAMING — what the active-frame sequence draws.
+   0 bare · 1 the foreground dimmed · 2 the phones joined into a ring ·
+   3 the frame pressing inward
+   --------------------------------------------------------------------------- */
+
+.framing[data-state="1"] .framing__edge,
+.framing[data-state="2"] .framing__edge,
+.framing[data-state="3"] .framing__edge,
+.framing[data-state="2"] .walkthrough__dot,
+.framing[data-state="3"] .walkthrough__dot,
+.framing[data-state="2"] .framing__ring,
+.framing[data-state="3"] .framing__ring,
+.framing[data-state="3"] .framing__corner { opacity: 1; }
+
+/*
+ * Step 1: the two out-of-focus masses pinned to the left and right edges, dimmed so
+ * they read as the near layer rather than as clutter.
+ *
+ * A gradient rather than a flat panel, because a hard vertical seam down the middle
+ * of a photograph looks like a rendering fault. Fading toward the centre also does
+ * the second job of this step for free: darkening the sides pushes the eye inward,
+ * which is the movement step 3 is about.
+ *
+ * Widths are set per-edge in the markup via --from/--to, so retuning them to the
+ * photograph is a markup edit.
+ */
+.framing__edge {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: var(--w);
+}
+
+.framing__edge--left  { left: 0;  background: linear-gradient(to right, rgba(10, 8, 6, .72), rgba(10, 8, 6, 0)); }
+.framing__edge--right { right: 0; background: linear-gradient(to left,  rgba(10, 8, 6, .72), rgba(10, 8, 6, 0)); }
+
+/* Step 2: the phones joined up, closing under the action. Same treatment as the
+   thirds path — it is the same kind of mark doing the same kind of job. */
+.framing__ring polygon {
+  fill: none;
+  stroke: var(--color-safelight);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.framing__ring { filter: drop-shadow(0 0 2px rgba(0, 0, 0, .4)); }
+
+/*
+ * Step 3: the frame pressing inward. Four explicit spans each drawing two borders,
+ * which is exactly how .viewfinder__corner does it — and for the same reason noted
+ * there: the first attempt at that used one pseudo-element with a 24-point
+ * clip-path, it was wrong, and the failure was invisible in the source.
+ *
+ * White with a shadow rather than the duotone ink, for the reason given on
+ * .thirds__grid line: over a photograph, --line is not reliably visible.
+ */
+.framing__corner {
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  border: 2px solid rgba(255, 255, 255, .92);
+  filter: drop-shadow(0 0 1.5px rgba(0, 0, 0, .55));
+}
+
+/*
+ * Explicit modifier classes, NOT :nth-of-type. .viewfinder__corner can use
+ * positional selectors because its four corners are the only children of their
+ * parent; these are not. The frame holds twelve spans - two edges, six dots, four
+ * corners - so :nth-of-type(1..4) selected the edges and the first two dots, and
+ * every corner fell back to auto position and stacked in one pile at the bottom of
+ * the frame. Naming them cannot drift when a layer is added.
+ */
+.framing__corner--tl { top: 10px;    left: 10px;  border-right: 0; border-bottom: 0; }
+.framing__corner--tr { top: 10px;    right: 10px; border-left: 0;  border-bottom: 0; }
+.framing__corner--bl { bottom: 10px; left: 10px;  border-right: 0; border-top: 0; }
+.framing__corner--br { bottom: 10px; right: 10px; border-left: 0;  border-top: 0; }
+
+
+/* ---------------------------------------------------------------------------
+   APERTURE SPLIT — the iris and its consequence, side by side.
+
+   Left is the mechanism: how far the blades are open. Right is the result: what
+   that opening does to how much of a scene stays sharp. One slider drives both,
+   which is the point — they are two readings of the same number.
+   --------------------------------------------------------------------------- */
+
+.aperture-split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: var(--space-4);
+  margin-top: var(--space-5);
+}
+
+/*
+ * Both panels share one ratio, so they sit level with no height hacking, and 3:2 is
+ * the photograph's own ratio so nothing is cropped off its edges. That matters here:
+ * the clocks at the sides of the frame are the clearest evidence the blur is
+ * happening, and a squarer panel would trim exactly those away.
+ *
+ * This deliberately overrides .scene-frame's own aspect-ratio AND its 640px media
+ * query. Inside the split each column is only ~350px wide at full desktop width, so
+ * the viewport query never fires for it — hence a rule scoped to the split rather
+ * than a change to .scene-frame, which is still used full-width elsewhere.
+ *
+ * aspect-ratio here is load-bearing, not cosmetic: scene-setup.js sizes the renderer
+ * from this container's measured box, and a container with no intrinsic height
+ * collapses the canvas to nothing, silently and with no console error.
+ */
+.aperture-split .scene-frame,
+.aperture-split .dof {
+  aspect-ratio: 3 / 2;
+  margin-top: 0;
+}
+
+/* Side by side stops helping once each panel is a couple of hundred pixels wide.
+   Matches .exposure-pair's breakpoint so the two sections flip together. */
+@media (max-width: 40rem) {
+  .aperture-split { grid-template-columns: 1fr; row-gap: var(--space-4); }
+}
+
+/* ---------------------------------------------------------------------------
+   DOF — depth of field, simulated by masking a blurred copy.
+   --------------------------------------------------------------------------- */
+
+.dof {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background-color: var(--wash);
+}
+
+.dof > .dof__sharp,
+.dof > .dof__blur {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.dof img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/*
+ * THE WHOLE TRICK. Two copies of one photograph: the bottom sharp, the top blurred
+ * and then masked away over the subject. The subject stays sharp because the blurred
+ * copy is simply never painted there.
+ *
+ * A plain filter: blur() on a single image blurs the subject too, which is a smear,
+ * not depth of field. This is still an approximation — a radial mask keys off
+ * distance from a point in the FRAME, where real depth of field keys off distance
+ * from the CAMERA. For this photograph the two line up well, because the subject is
+ * compact and the clocks behind him and the case in front really are at other
+ * distances. The caption says it is a simulation; this comment says why it is a fair
+ * one.
+ *
+ * Direction matters and drove the choice of photograph: blur can be added to a
+ * picture, never removed. _R001621 was shot at f/4 on a 28mm-equivalent lens and is
+ * sharp front to back, so the f/22 end of the slider is the file as taken and only
+ * the wide end is simulated.
+ */
+/*
+ * The mask lives on the WRAPPER and the blur on the image inside it — two jobs on two
+ * boxes rather than filter + mask + transform stacked on one element.
+ *
+ * That stack is the combination most likely to render differently between browsers,
+ * and this layout could not be checked in Safari from here. Splitting it is cheap
+ * insurance. It also buys accuracy: the mask now sits in an untransformed box, so the
+ * sharp window lines up exactly with the sharp copy underneath instead of drifting by
+ * the scale factor, which the single-element version did by about 1%.
+ */
+.dof__blur {
+  overflow: hidden;
+  -webkit-mask-image: radial-gradient(ellipse 30% 40% at var(--dof-x, 50%) var(--dof-y, 50%),
+                      transparent 0%, transparent 45%, #000 100%);
+          mask-image: radial-gradient(ellipse 30% 40% at var(--dof-x, 50%) var(--dof-y, 50%),
+                      transparent 0%, transparent 45%, #000 100%);
+}
+
+.dof__blur img {
+  filter: blur(var(--dof-blur, 0px));
+  /*
+   * Required, not decorative. filter: blur() samples transparent pixels outside the
+   * element box, which pulls the edges inward and lets the panel background show
+   * through as a pale halo. Scaling overscans so that faded edge is clipped away by
+   * the wrapper's overflow: hidden.
+   */
+  transform: scale(1.08);
+  transition: filter .12s linear;
 }
