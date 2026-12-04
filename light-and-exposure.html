@@ -45,10 +45,63 @@
       as documentary or photojournalism.
     </p>
 
-    <div class="scene-frame" id="aperture-scene">
-      <img class="aperture-demo__photo" id="aperture-photo"
-           src="assets/media/photos/_AAA5214-1600.jpg" alt="" />
-      <!-- the iris renders into a canvas appended here by scene-setup.js -->
+    <!--
+      One slider, two consequences, side by side. The left panel is the MECHANISM —
+      how far the blades are open, and so how much light gets in. The right panel is
+      the RESULT — what that same opening does to how much of a scene stays sharp.
+
+      The two used to be one panel, with a blur applied to the whole photograph behind
+      the iris. Uniform blur across an entire frame is not depth of field; depth of
+      field means the subject holds while everything nearer and further softens. The
+      split exists so the right-hand panel can show that properly.
+
+      Source file: media/personal/_R001621.JPG -> _R001621-1600.jpg
+    -->
+    <div class="aperture-split">
+
+      <!--
+        The SAME photograph as the right panel. That is the point of the pairing: one
+        scene, one slider, two consequences. alt="" because the copy on the right
+        carries the description — two identical descriptions would just be read out
+        twice.
+      -->
+      <div class="scene-frame" id="aperture-scene">
+        <img class="aperture-demo__photo" id="aperture-photo"
+             src="assets/media/photos/_R001621-1600.jpg" alt="" />
+        <!-- the iris renders into a canvas appended here by scene-setup.js -->
+      </div>
+
+      <!--
+        --dof-x / --dof-y place the sharp zone over the subject, so moving it is a
+        markup edit rather than a stylesheet one. The blurred copy is a second <img>
+        of the same file: the browser fetches it once, and stacking a masked blurred
+        layer over a sharp one is what keeps the repairman sharp while everything at
+        another distance goes soft.
+      -->
+      <div class="dof" style="--dof-x:39%; --dof-y:42%">
+        <img class="dof__sharp" src="assets/media/photos/_R001621-1600.jpg"
+             alt="A watch repairman bent low over his bench, working on a watch with both hands. A wall of clocks fills the space behind him and a glass case of watches runs across the foreground." />
+
+        <!--
+          The blurred copy is a WRAPPER around an image rather than an image itself,
+          which splits two jobs onto two boxes: the mask lives on the wrapper, the
+          blur on the picture inside it.
+
+          Two reasons. Stacking filter + mask + transform on one element is the
+          combination most likely to render differently between browsers, and this
+          layout cannot be checked in Safari from here. And with the transform moved
+          inside, the mask now sits in an untransformed box, so the sharp window lines
+          up EXACTLY with the sharp copy underneath instead of drifting by the scale
+          factor.
+
+          --dof-blur is set by the module on this wrapper; custom properties inherit,
+          so the image inside picks it up.
+        -->
+        <div class="dof__blur" id="dof-blur" aria-hidden="true">
+          <img src="assets/media/photos/_R001621-1600.jpg" alt="" />
+        </div>
+      </div>
+
     </div>
 
     <div class="scene-controls">
@@ -56,28 +109,69 @@
       <input type="range" id="fstop" min="0" max="8" step="1" value="2"
              aria-describedby="fstop-readout" />
       <span class="scene-controls__readout" id="fstop-readout">f/2.8</span>
-      <!-- aria-live so a screen-reader user hears the consequence while dragging,
+      <!-- aria-live so a screen-reader user hears the consequences while dragging,
            rather than only the f-number the slider already announces. -->
       <span class="scene-controls__light" id="fstop-light" aria-live="polite"></span>
+      <span class="scene-controls__light" id="fstop-dof" aria-live="polite"></span>
     </div>
 
     <p class="caption">
-      Drag toward f/1.4 and the blades swing open — more light, and less of the scene
-      in focus. Drag toward f/22 and they close down. The number gets bigger as the
-      hole gets smaller, which is the part worth remembering.
+      Both panels are the same photograph. On the left you are looking through the
+      lens: drag toward f/1.4 and the blades swing open, so more light reaches the
+      sensor and the scene brightens. On the right is the picture that light makes —
+      the wider the opening, the less of the scene stays sharp, so the repairman holds
+      while the clocks behind him and the case in front of him soften. The number gets
+      bigger as the hole gets smaller, which is the part worth remembering. Both
+      halves are compressed to stay readable: at a fixed shutter and ISO f/22 really
+      would be close to black, and the blur is simulated from a single frame shot at
+      f/4, not nine separate exposures.
     </p>
+  </div><!-- /aperture: this div was never closed, so the shutter speed and ISO
+             sections below were being nested INSIDE the aperture block. -->
 
   <div style="--i:4">
     <h2>shutter speed</h2>
     <p>
-      Shutter Speed: how fast the camera's shutter open and closes to take a picture.
-      Some photos can be exposed at the shutter speed of 1/4000th of a second
-      (freezing the action of a scene extremely well, but only letting in a small
-      amount of light) or 1/3rd of a second (blurring any motion, while letting in
-      more light compared to a 1/4000th exposure) A good rule to follow to reduce
-      motion blur is to take your lens focal length and set the shutter speed to be
-      1/focal length.
+      Shutter Speed: how fast the camera's shutter opens and closes to take a picture.
+      A good rule to follow to reduce motion blur is to take your lens focal length
+      and set the shutter speed to be 1/focal length.
     </p>
+
+    <!--
+      The two sentences that used to sit in the paragraph above are not gone: they are
+      the captions below. Each photograph carries its own settings, because the
+      comparison between the two sets of numbers IS the lesson - a fast shutter buys
+      sharpness and pays for it in light.
+
+      Every figure here is read from the file's EXIF, never recalled. Source files:
+        media/action/_DSC2676.jpg   -> _DSC2676-1600.jpg
+        media/moments/_DSC4993.jpg  -> _DSC4993-1600.jpg
+    -->
+    <div class="exposure-pair">
+
+      <figure class="photo-figure">
+        <img src="assets/media/photos/_DSC2676-1600.jpg"
+             alt="A gymnasium scoreboard reading WELCOME TO SENIOR NIGHT stands sharp and still, while the players crossing in front of it are reduced to soft, transparent streaks." />
+        <figcaption>
+          1/15th of a second (blurring any motion, while letting in more light
+          compared to a 1/1600th exposure)
+          <span class="photo-figure__exif">Nikon D500 · 70 mm · f/4 · 1/15 s · ISO 100</span>
+        </figcaption>
+      </figure>
+
+      <figure class="photo-figure">
+        <img src="assets/media/photos/_DSC4993-1600.jpg"
+             alt="Two water polo players mid-struggle, with hundreds of individual water droplets frozen in the air around them." />
+        <figcaption>
+          Some photos can be exposed at the shutter speed of 1/1600th of a second
+          (freezing the action of a scene extremely well, but only letting in a small
+          amount of light)
+          <span class="photo-figure__exif">Nikon D500 · 200 mm · f/2.8 · 1/1600 s · ISO 2500</span>
+        </figcaption>
+      </figure>
+
+    </div>
+
   </div>
 
   <div style="--i:5">
@@ -85,7 +179,7 @@
     <p>
       ISO: ISO, sometimes referred to as ISO speed for film, can be thought of as how
       sensitive the camera is to light. The trade off with increasing a camera's ISO
-      is that higher ISOs will produce grainy images that.
+      is that higher ISOs will produce grainy images.
     </p>
   </div>
 
@@ -110,7 +204,9 @@
     initApertureScene(container, slider, {
       fStopEl: document.getElementById('fstop-readout'),
       lightEl: document.getElementById('fstop-light'),
-      photoEl: document.getElementById('aperture-photo'),
+      blurEl: document.getElementById('dof-blur'),
+      dofEl: document.getElementById('fstop-dof'),
+      scenePhotoEl: document.getElementById('aperture-photo'),
     });
   }
 </script>

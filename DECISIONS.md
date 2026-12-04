@@ -634,3 +634,469 @@ links and a typeface credit.
 f/2 computes to 49% rather than a clean 50%. The real stop is √2 and photographers
 write it 1.4, so the printed labels carry about 1% of rounding. The readout uses the
 labels, because those are what a beginner will see on a lens barrel.
+
+## 2026-12-03 — Ticket 6: the two interactive elements from the documentation
+
+### What this ticket is, after a false start
+
+The first attempt at this ticket was reverted whole. It was built from the
+documentation's body text, and it never opened the three *comments* in that file —
+which is where the actual interactive spec lives. It also reported its verification as
+clean when every check had been run with Chrome's `--allow-file-access-from-files`, a
+flag that hides the fact that browsers block ES modules over `file://`. Opened normally,
+the pages it "verified" rendered no navigation, no aperture scene, and dead buttons.
+
+Two lessons, both kept: **the comments are the brief**, and **every check runs over
+`http://localhost:8000`** — never `file://`, never with a flag that changes how modules
+load. The baseline was re-established on `main` before any new work: nav 4, canvas 1
+over HTTP; 0, 0 over `file://`.
+
+Scope was then cut to exactly the two interactive elements in the comments. The prose
+reorganisation, the guideline photographs and the deploy are separate work.
+
+### Element 1 — shutter speed, where the metadata is the argument
+
+Two sentences were sitting inside the shutter-speed paragraph. They did not get deleted;
+they moved out and became the captions of two photographs, which is what the comment
+asked for. Brandon's sentence structure and his parentheticals stayed exactly as he wrote
+them — only the numbers changed, because the comments were written against different
+frames than the ones we have.
+
+The real figures, read from the files with `mdls` rather than recalled:
+
+| | `_DSC2676` — blur | `_DSC4993` — freeze |
+|---|---|---|
+| shutter | 1/15 s | 1/1600 s |
+| aperture | f/4 | f/2.8 |
+| ISO | 100 | 2500 |
+
+A hundred times less light, paid for by opening up a stop *and* pushing ISO twenty-five
+times. That is "sacrificing light budget" in his own numbers.
+
+The settings lines are the comparison, so they have to sit level with each other rather
+than wherever each caption's text happens to end. That is a CSS subgrid: the two figures
+share the row track, and `margin-top: auto` on the settings line pins both to the bottom.
+
+**Cut:** a paragraph spelling the trade-off out in prose. Brandon's call — the two
+numbers side by side already make the point, and the ISO section below does the
+explaining. The interactive piece teaches; the text gets out of its way.
+
+**Repaired on the way past:** `light-and-exposure.html` had an unclosed `<div>`, so the
+browser was nesting the shutter-speed and ISO sections *inside* the aperture block. Any
+figure added before that was fixed would have landed in the wrong container.
+
+### Element 2 — the rule-of-thirds walkthrough
+
+Four cumulative states over one photograph: the bare frame, the guidelines, a red dot on
+each subject, then lines between the dots. Brandon's three narrated actions are steps
+1–3; state 0 was added so the reader sees the photograph before anything is drawn on it,
+which is what makes the grid feel like a ruler held up to a picture rather than a
+template the picture was built from.
+
+**Not three.js.** Nothing here is spatial — it is four marks on a flat photograph. A
+canvas would cost a renderer, destroy text selection, and teach nothing extra. The two
+3D scenes earn their canvases; this one would not.
+
+**Driven by the keyboard, scoped to the figure.** Space forward, arrows both ways.
+The listener is on the figure, *not* on `document`: Space scrolls the page, and a global
+handler calling `preventDefault` would break scrolling for the entire site — a much worse
+bug than the one it fixes. Binding to the figure forces it to be properly focusable and
+announced, so the thing is keyboard-*accessible* rather than keyboard-only by accident.
+There is a test for exactly this: Space still scrolls the page when the figure is not
+focused.
+
+The sequence **wraps** at both ends rather than clamping. Every state is then reachable
+from every other state in both directions, and during a live demo the sequence can be run
+twice without reloading.
+
+A click on the photograph also advances a step. Keyboard-only would mean no way in on a
+phone or with a mouse alone.
+
+**State lives in CSS**, selected by `data-state` on the figure; the module only ever
+changes a number. The narration lines live in the markup for the same reason — the copy
+is Brandon's and should be editable without opening a `.js` file.
+
+**Two details that are load-bearing, not taste:**
+
+- The dots are percentage-positioned spans, not SVG circles. The overlay viewBox is
+  stretched with `preserveAspectRatio="none"` to match the photograph, which would draw
+  any circle as an ellipse. The connecting lines *can* be SVG, because a straight line
+  between two relative points is still straight under a non-uniform scale.
+- The guidelines are white with a drop shadow rather than `var(--line)`. Every other
+  hairline on this site is the duotone ink, and this one deliberately is not: `--line` is
+  the structure colour at 35% alpha, which vanishes completely over a bright sky and over
+  a yellow shirt. A line that is invisible across half the frame cannot teach anything.
+
+**Dot placement was settled by looking, not by arithmetic.** The spec is a red dot on
+each *subject*, wherever the subject actually is — not at the mathematical grid
+intersections, which is what the reverted attempt did. The hugging pair started at 68%
+and was moved to 71% after a render showed it sitting off the left edge of the pair
+rather than at the point of contact.
+
+### Verification
+
+Real key events through the DevTools protocol against the page over HTTP — not synthetic
+events dispatched from a console, which would prove only that the handler exists:
+
+- nav 4, pickers 1, figure present; 0 console errors
+- Space unfocused scrolls the page 0 → 1360 px
+- all four states reached forward, each narration line correct
+- Space wraps 3 → 0; `←` wraps 0 → 3, then 3 → 2; `→` 2 → 3
+- aperture page unchanged: canvas 1
+- 420 px wide: no overflow, legend wraps
+
+### Noted, not fixed
+
+- At phone width the step-3 narration runs past the three-line space held for it, so the
+  legend shifts down on that one step. Visible only below ~480 px.
+- `favicon.ico` 404s on every page. Pre-existing, unrelated, trivial.
+- If WebGL is unavailable the aperture scene throws and leaves an empty frame with no
+  fallback. Ticket 5 code, out of scope here, but worth a guard before the live demo.
+
+## 2026-12-03 — Ticket 6b: the framing figure, and the aperture split
+
+### The framing figure
+
+`composition.html` quoted Shore on the frame, argued active against passive across a
+full paragraph, and showed nothing. The reorganisation document asked for a
+Cartier-Bresson there — "A group of children play amongst rubble", Seville 1933 — and
+the file was already downloaded from Magnum and sitting in `media/composition/`.
+
+**Cut, and replaced with one of Brandon's own.** Two reasons, and the second is the
+one that decided it:
+
+1. The repo is public. Committing a Magnum-licensed photograph to it is distribution,
+   and an attribution line in a caption is not a licence. Educational fair use is a
+   decent argument, not a settled one, and it is not an argument worth having over a
+   figure that can be made from the archive.
+2. `_DSC1875` — a coach having his head shaved in a locker room, surrounded by
+   teammates with their phones up — is a better example anyway. The out-of-focus
+   jersey on the left edge and the shoulder on the right press inward and shut the
+   scene off. That is Shore's active frame almost literally.
+
+### Shore's terms were the wrong way round on the page
+
+Checked against the book itself, which is on disk at
+`media/sourcing/The_Nature_of_Photographs.pdf`:
+
+> **p. 63** "For some pictures the frame is **active**. The structure of the picture
+> begins with the frame and works inward… the world of the photograph is contained
+> within the frame. It is not a fragment of a larger world."
+
+> **p. 61** "For some pictures the frame acts **passively**… the photograph's
+> structure implies a world continuing beyond its edges."
+
+The page had these swapped: it called containment *passive* and openness to the world
+*active*. Brandon's own draft caption for the figure had them right, so the caption
+would have contradicted the paragraph three lines above it.
+
+Fixed by swapping the two labels in place. His sentences, his order, his judgement
+about which kind feels more dynamic — only the two terms moved, plus "it's frame" to
+"its frame" and a duplicated "frame frame". A factual repair, not a rewrite, but it is
+prose and it was flagged before it was made rather than slipped in.
+
+The figure carries `--i:3`, the same index as the paragraph it illustrates rather than
+its own. Duplicate indices are harmless to `.stagger > *` and mean the paragraph and
+its photograph rise together, which saved renumbering every index below it for nothing.
+
+### The aperture split
+
+The old demo blurred the **entire** photograph behind the iris as the aperture opened.
+That is not depth of field. Depth of field means the subject holds while everything
+nearer and further softens; a uniform smear across the whole frame teaches the wrong
+shape of the idea, and it was the thing a reader was most likely to carry away wrong.
+
+Brandon's fix, and it is the right one: split the section. Left panel is the
+**mechanism** — how far the blades are open, and so how much light gets through. Right
+panel is the **result** — what that same opening does to how much of a scene stays
+sharp. One slider drives both, because they are two readings of one number.
+
+### How the blur works, and why it is honest
+
+Two copies of the same photograph. The bottom one sharp, the top one blurred **and
+masked** with a radial gradient so it is transparent over the subject. The subject
+stays sharp because the blurred copy is simply never painted there.
+
+It is an approximation, and the caption says so. A radial mask keys off distance from
+a point in the *frame*; real depth of field keys off distance from the *camera*. For
+this photograph the two line up, because the subject is compact and the clocks behind
+him and the display case in front of him genuinely are at other distances. Both of
+those soften, which is correct — depth of field is a band around the focal plane, not
+a backdrop effect.
+
+**Direction is why this photograph.** Blur can be added to a picture and never
+removed. So the base frame has to be one with deep depth of field as shot, and the
+simulation runs toward the wide end. `_R001621` — a watch repairman, GR III at 18.3 mm
+and f/4 — is sharp front to back, so f/22 is the file as taken.
+
+This turned out to be a real constraint rather than a preference. Of the 90 frames in
+the archive, **67 were shot at f/2.8** and only **three** at f/5.6 or narrower. Using
+the gym photograph already behind the iris would have meant the "deep" end of the
+slider showing a background that was blurred in the original, labelled sharp.
+
+### Smaller decisions
+
+- **Both panels at 3:2**, which is the photograph's own ratio, so nothing is cropped.
+  The clocks at the edges of the frame are the clearest evidence the blur is
+  happening; a squarer panel would have trimmed exactly those off.
+- `aspect-ratio` on `.aperture-split .scene-frame` is load-bearing. `scene-setup.js`
+  sizes the renderer from the container's measured box, and a container with no
+  intrinsic height collapses the canvas to nothing with no console error. Scoped to
+  the split rather than changed on `.scene-frame`, because inside the split each
+  column is ~350px wide at full desktop width and `.scene-frame`'s own 640px
+  *viewport* query never fires for it.
+- **`MAX_BLUR` dropped from 14px to 10px.** 14 was tuned when the photograph spanned
+  the full content width. At half that it read as mush rather than as a soft
+  background.
+- The blur curve is unchanged and stays driven off `bladeOpening`, which is aperture
+  *diameter*. That is the physically right curve for blur as well as for the blades —
+  the blur circle of an out-of-focus point scales with the diameter of the opening, so
+  most of the change happens between f/1.4 and f/4 and almost none past f/8.
+- `transform: scale(1.08)` on the blurred layer is required, not decorative:
+  `filter: blur()` samples transparent pixels outside the element box and pulls the
+  edges inward, showing the panel background through as a pale halo. Accepted side
+  effect — the transform scales the mask region by the same 1.08 about centre, so the
+  sharp ellipse lands about 1% off from the sharp copy beneath. Invisible against a
+  gradient edge.
+- The depth-of-field readout describes **what is on screen**, not an absolute claim.
+  Real depth of field depends on focal length and subject distance as well as the
+  f-number, so "f/5.6 is shallow" would be false for some lenses. The direction of
+  travel is always true, and that is what the demo shows.
+- The sharp zone was tightened once after looking: an ellipse of 38%/44% left the
+  whole left half of the frame sharp. 30%/40% at 39%/42% hugs the repairman.
+
+### Verification
+
+Real input through the DevTools protocol, over HTTP, same harness as the
+rule-of-thirds sequence:
+
+- canvas mounts at **354×235 CSS** (712×474 backing at DPR 2) — the 3:2 the split
+  asks for, and non-zero, which is the check that catches a collapsed `.scene-frame`
+- `--dof-blur` monotonic and reaching zero: f/1.4 **10.00px**, f/4 **3.06px**,
+  f/22 **0.00px**; readouts "100% of the light at f/1.4 / shallow",
+  "12% / in between", "1/247 / deep"
+- subject sharp and both other planes soft at f/1.4, confirmed by eye at three stops —
+  the one thing no numeric check settles
+- 420px: both panels stack, no horizontal overflow
+- `composition.html` unaffected: nav 4, Space still scrolls when the figure is not
+  focused, all four rule-of-thirds states still reachable both ways, 0 console errors
+- both captions' figures read from the originals with `exiftool`, not recalled
+
+### Noted, not fixed
+
+- The two panels are visually unbalanced — the iris is mostly paper, the right panel a
+  dense photograph. Inherent to the iris design; live with it or give the left panel a
+  darker ground later.
+- `assets/js/scenes/focal-length.js` is still a stub. Nothing imports it, no page
+  mounts it, every function returns a placeholder. Not touched.
+
+## 2026-12-03 — Ticket 6c: one photograph, two effects
+
+### The reported bug did not reproduce, and that is the finding
+
+Brandon reported that the right-hand photograph never blurs on his screen. It does
+blur here, and the attempt to reproduce it is worth recording because the honest
+answer is "not reproduced":
+
+- headless Chrome, **fresh** profile — blurs
+- headless Chrome, **reused** profile with caching in play — blurs
+- with `prefers-reduced-motion: reduce` **off**, which earlier runs had emulated and
+  which kills the `transition: filter` — blurs
+- measured as **painted pixels**, not just the CSS variable: the right panel screenshot
+  at f/1.4 and at f/22 differ (59,814 vs 93,674 PNG bytes; blurred detail compresses
+  smaller)
+
+Safari could not be checked. `safaridriver` exists but remote automation is disabled,
+and enabling it needs an admin prompt that is not mine to trigger.
+
+**The diagnostic to settle it** is the second line under the slider — the one reading
+"in between — the background softens". It is written by the same `update()` call that
+sets the blur, two statements apart. If that line is **blank** on Brandon's screen, the
+page is running a cached `aperture.js` from before the rewire: the old module looked
+for `els.photoEl`, the current markup passes `blurEl`/`dofEl`, so old code finds
+neither and writes nothing — blur dead, words dead, f-stop and light readouts still
+fine, which matches the report exactly. A hard reload fixes that, and no code does.
+
+**Worth knowing for the live demo:** a stale ES module survives an ordinary reload more
+stubbornly than a stylesheet does. Open the demo in a fresh or private window.
+
+Deliberately **not** done: version query strings on every stylesheet and module link.
+That is maintenance burden on every future edit, and `python3 -m http.server` already
+sends `Last-Modified` so normal reloads revalidate.
+
+### One photograph, not two
+
+The two panels showed different scenes — the green gym frame behind the iris, the
+watch repairman on the right. Two unrelated photographs side by side read as two
+separate demos. They are now the same frame, which is the whole point of the pairing:
+
+> **Left is what the lens is doing. Right is the picture that light makes.**
+
+A nice accident of the framing: the iris hole is centred, and the centre of
+`_R001621` is the repairman's hands and the watch he is working on. Stopping down
+narrows the view onto exactly the thing the picture is about.
+
+### The left panel dims
+
+"How much light" was the headline quantity of the section and the one thing a reader
+could not see — it was carried by the size of the hole and a percentage in small type.
+The scene behind the hole now darkens as the blades close.
+
+**The curve is compressed, and the caption says so.** f/1.4 to f/22 is about eight
+stops, a factor of ~250; a literal brightness curve is black from f/8 down and the
+panel stops teaching anything. Instead brightness steps evenly **per stop**, floored
+at 0.3:
+
+| | f/1.4 | f/2.8 | f/5.6 | f/11 | f/22 |
+|---|---|---|---|---|---|
+| true light | 100% | 25% | 6.3% | 1.6% | 0.4% |
+| brightness shown | 1.00 | 0.82 | 0.65 | 0.48 | 0.30 |
+
+Even steps per stop is not an arbitrary fudge. Each stop halves the light and human
+brightness perception is roughly logarithmic, so equal stops are already roughly equal
+perceptual steps — this is the closest honest reading of "one stop darker" that stays
+visible all the way down. The floor is the frank compromise.
+
+`brightnessFor()` is built on the existing exported `relativeLight()` rather than on
+the slider index, so it stays a pure function of the f-stop and is testable in node
+beside its neighbours. Verified there: `brightnessFor(1.4) === 1`,
+`brightnessFor(22) === 0.3`, monotonic across all nine stops.
+
+**Left deliberately does not blur.** Each panel keeps one job — left the light, right
+the focus — and the scene through a small hole is too cropped to read focus in anyway.
+
+### Hardening the blur layer, without claiming it is the fix
+
+The blurred copy was one `<img>` carrying `filter` + `mask-image` + `transform` at
+once. It is now a wrapper holding an image: **mask on the wrapper, blur on the image
+inside it.**
+
+That stack of three is the combination most likely to render differently between
+browsers, and Safari could not be checked from here, so splitting it is cheap
+insurance. This is **not** being claimed as the cause of the report — the cause is
+still unconfirmed.
+
+It also buys accuracy for free. With the transform moved inside, the mask sits in an
+untransformed box, so the sharp window now lines up exactly with the sharp copy
+underneath instead of drifting by the 1.08 scale factor. The previous entry logged
+that ~1% drift as acceptable; it is now simply gone.
+
+### Verification
+
+Cache disabled, reduced motion **off**, over HTTP:
+
+- all three `<img>` sources identical → `_R001621-1600.jpg`
+- mask on the wrapper, blur on the inner image, wrapper `transform: none`
+- `--aperture-light` 1.000 → 0.733 → 0.300 and `--dof-blur` 10.00px → 3.06px → 0.00px
+  across f/1.4, f/4, f/22; computed `filter` on the left photo confirmed as
+  `brightness(0.733)` etc., so it is painted and not just set
+- canvas still 354×235, non-zero
+- 420px: panels stack, no horizontal overflow
+- `composition.html` untouched: nav 4, Space still scrolls when the figure is not
+  focused, all four rule-of-thirds states reachable both ways, 0 console errors
+
+### Noted, not fixed
+
+- **The hole shrinks faster than the dimming can show.** `bladeOpening` is driven off
+  aperture diameter, which is correct physics, so by f/4 there is only a small patch
+  of photograph left to be dim. The brightness change therefore reads mainly between
+  f/1.4 and f/4. The only levers are raising `maxOpening` — which at 2.6 previously
+  swallowed the barrel and made f/1.4 read as "no iris" — or compressing the opening
+  curve, which would make the iris lie about aperture diameter, the one thing it
+  currently teaches exactly right. Left alone on purpose.
+- `favicon.ico` still 404s on every page. Pre-existing, trivial.
+
+## 2026-12-04 — Ticket 6d: a second walkthrough, and the base class it forced
+
+### The framing photograph now argues its case instead of asserting it
+
+`_DSC1875` carried a caption claiming it was an active frame and nothing a reader could
+check. The rule-of-thirds figure further down the same page proves its point by stepping
+through it; this is the same kind of claim about the same kind of evidence, so it should
+work the same way.
+
+Four steps, Brandon's structure:
+
+| | adds | says |
+|---|---|---|
+| 0 | nothing | look before anything is drawn on it |
+| 1 | the two edge masses dimmed | the foreground, against the background |
+| 2 | six dots closed into a ring | the phones build a frame that *contains* the action |
+| 3 | corner brackets pressing inward | the active-frame summary he already wrote |
+
+**Step 1 does two jobs with one mark.** Dimming the blurred player on the left and the
+shoulder on the right names them as the near layer — and because it darkens the sides,
+it pushes the eye toward the middle, which is the movement step 3 is about. Gradients
+rather than flat panels: a hard vertical seam down a photograph reads as a rendering
+fault, not as a diagram.
+
+**Step 2 closes under the action, not across it.** Four phones plus the two foreground
+masses as anchors. The phones alone would draw a canopy across the top; the foreground
+masses pull the path down the sides so the last edge runs along y=78% — below the
+coach's head, which spans roughly y 39–66%. Chosen over an open arc because "contains"
+was the word in the brief, and because it ties step 2 back to step 1 by reusing its two
+subjects as anchor points.
+
+### Zero JavaScript
+
+`composition-overlay.js` turned out to need no change at all. It never knew anything
+about thirds: it counts `[data-step]` children, owns one number, writes `data-state`,
+and binds the keys. Writing it that way was not foresight so much as not giving it
+knowledge it did not need — but it meant the second instance cost nothing in logic.
+
+### The second instance is when shared chrome stops being named after the first
+
+`.thirds__frame`, `.thirds__narration`, `.thirds__legend` and `.thirds__dot` were all
+generic behaviour wearing a specific name. Split into:
+
+- **`.walkthrough*`** — the figure, frame, caption, narration, legend, keys, dots, and a
+  single `.walkthrough__layer` for the hidden-by-default state
+- **`.thirds*`** — the guideline grid and the reading-order path
+- **`.framing*`** — the edge gradients, the ring, the corner brackets
+
+`.walkthrough__layer` replaced a selector list that named each layer individually, so
+adding a layer to either figure is now a markup edit. The alternative — duplicating ~45
+lines under a `.framing` prefix — was lower risk but would have left two copies of the
+same chrome to keep in step.
+
+### A bug worth recording, because the failure was invisible in the source
+
+The corner brackets were written as `.framing__corner:nth-of-type(1..4)`, copying
+`.viewfinder__corner`. That works there because those four corners are the only children
+of their parent. Here the frame holds **twelve** spans — two edges, six dots, four
+corners — so `:nth-of-type` selected the two edges and the first two dots, every corner
+fell back to auto position, and all four stacked in one pile at the bottom of the frame,
+overlapping the caption.
+
+Nothing about the CSS looked wrong. It was caught by looking at the step-3 screenshot,
+which is the entire reason each step gets rendered and inspected rather than assumed.
+Replaced with explicit `--tl/--tr/--bl/--br` modifiers, which cannot drift when another
+layer is added.
+
+### Verification
+
+Real key events over HTTP:
+
+- 2 walkthroughs on the page, 13 layers in the framing figure
+- framing: all four states forward with the right narration; Space wraps 3→0, ← wraps
+  0→3, → 3→0
+- **isolation, which is new** — there has only ever been one of these on a page. Two
+  Space presses with the framing figure focused left the thirds figure at state 0.
+  That is what scoping the listener to the figure instead of to `document` was for.
+- thirds after the rename: 0→1→2→3, ← from 3→2, grid opacity 1 at state 2
+- Space still scrolls the page when nothing is focused: 0 → 1460
+- 420px: no horizontal overflow; 0 console errors
+
+**One false alarm, recorded so it is not re-chased.** The scroll check first reported
+FAIL. The cause was the test, not the page: it ran last, after a figure had been
+focused, and `document.body.focus()` is a no-op on a non-focusable body, so focus never
+left the figure. Isolated three ways — fresh page, after an explicit `blur()`, and with
+the figure focused — it passes, fails-to-scroll only where it should, and the harness
+now calls `document.activeElement.blur()`.
+
+### Noted
+
+- The left edge gradient reaches 33% and lightly touches the girl in white. It is a soft
+  fade and reads fine, but `--w` is set in the markup if Brandon wants it pulled back.
+- Dots 4 and 5 sit within a percent or two of dead-centre on their phones. Visibly on
+  them; not worth another pass.
