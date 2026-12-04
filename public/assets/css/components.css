@@ -28,9 +28,13 @@
 }
 
 /*
- * A sticky eggshell bar floating over a black darkroom looks like a bug. The
- * darkroom script adds this class once the dark section reaches the nav, so the
- * bar joins the room instead of hovering above it.
+ * A sticky eggshell bar floating over a black darkroom looks like a bug. This
+ * class lets the bar join the dark room instead of hovering above it.
+ *
+ * Nothing applies it today: the darkroom scene was cut for time and its script
+ * deleted. Kept alongside the inert .darkroom block below, so that reviving the
+ * section is a matter of adding markup and a scroll handler rather than
+ * re-deriving the styling. See DECISIONS.md.
  */
 .site-nav--over-dark {
   background-color: var(--color-dark);
@@ -456,6 +460,13 @@ blockquote a:hover {
    --------------------------------------------------------------------------- */
 
 /*
+ * UNUSED AS SHIPPED. The darkroom scene was cut for time, not rejected; no page
+ * carries a .darkroom section and assets/js/darkroom.js is deleted. This block is
+ * inert and kept on purpose -- design/preview.html holds a working visual
+ * reference and a ~15-line scroll handler, so reviving the section is markup plus
+ * that handler rather than re-deriving the contrast work recorded below.
+ * See DECISIONS.md.
+ *
  * A bounded section, NOT a whole-page fade.
  *
  * Fading the whole page light-to-dark forces the text dark-to-light, and at the
