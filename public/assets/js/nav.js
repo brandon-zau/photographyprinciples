@@ -68,7 +68,9 @@ export function buildNav(currentPath) {
   const links = PAGES.map(({ href, label }) => {
     // aria-current, not just a class: the active page is then announced to screen
     // readers rather than only being visible to people who can see the underline.
-    const current = href === currentPath ? ' aria-current="page"' : '';
+    const current = normalisePage(href) === normalisePage(currentPath)
+      ? ' aria-current="page"'
+      : '';
     return `<a class="site-nav__link" href="${href}"${current}>${label}</a>`;
   }).join('\n      ');
 
@@ -78,6 +80,26 @@ export function buildNav(currentPath) {
       ${links}
       ${pickersMarkup()}
     </div>`;
+}
+
+/**
+ * Strip a trailing '.html' so a page can be identified the same way whichever URL
+ * form the host serves it under.
+ *
+ * WHY THIS EXISTS. Cloudflare Workers static assets canonicalise '/about.html' to
+ * '/about' by default (html_handling: "auto-trailing-slash"). Links still work --
+ * the old URL 307s to the new one -- but location.pathname is then 'about' while
+ * PAGES still lists 'about.html', so the two never matched and aria-current was
+ * never set on any page. The nav worked and silently lost its active underline.
+ *
+ * Normalising BOTH sides is what makes the comparison survive either URL shape, so
+ * this keeps working if html_handling is ever changed or the site moves hosts.
+ *
+ * @param {string} name - e.g. 'about.html', 'about'
+ * @returns {string} the name without a trailing '.html'
+ */
+function normalisePage(name) {
+  return name.replace(/\.html$/, '');
 }
 
 /**
