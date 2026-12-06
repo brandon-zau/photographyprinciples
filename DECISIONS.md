@@ -1350,3 +1350,68 @@ testing the function, not the page.
 - `camera.gltf` deleted — unreferenced since the 3D camera model was cut.
 - The progress check-in email to the professor is drafted in `PROGRESS-EMAIL.md`,
   outside `public/` so it is not served.
+
+---
+
+## 2026-12-06 — Ticket 9: the colour pickers come out, and a deploy that lied
+
+### The pickers are gone
+
+The nav carried two colour inputs and a reset button that recoloured the entire
+site at runtime. `theme.js` has a long header defending them: on a photography
+site a live recolour "is not decoration — it demonstrates that colour is always
+read in context, which is the Composition module's subject."
+
+That argument is still true, and the controls are gone anyway. They were the first
+thing in the nav on every page, and for a reader arriving to learn what an f-stop
+is, a pair of colour swatches is a question to answer before the writing starts.
+The strength of an idea in isolation is not the same as its value in the position
+it occupies.
+
+`theme.js` went with them, along with the `.pickers` CSS. Nothing else imported it,
+and `initTheme()` already no-opped when the inputs were missing, so the removal
+touched nothing it did not have to.
+
+### One listener left deliberately dormant
+
+`scene-setup.js` listens for `themechange`, and `theme.js` was its only dispatcher.
+That listener now never fires.
+
+It stays. Materials still read the duotone tokens when they are *built*, which is
+the part that makes the scenes match the page; only the live recolouring is gone.
+Deleting the listener means editing working three.js code two days before a live
+demo to remove something that costs nothing at runtime, and that is a bad trade at
+any time and a worse one now. Its header says so explicitly, because dead-looking
+code with no explanation is how a future reader talks themselves into a risky
+cleanup.
+
+### The deploy that reported success and shipped nothing
+
+The part worth carrying into the memo.
+
+Brandon looked at the live site and reported three faults: a section that should
+have been deleted was still there, the about page had not been changed, and the
+colour controls needed removing. Two of the three were already fixed and had been
+for an hour. The site was serving a build from before the merge.
+
+Checked rather than assumed: `origin/main` had the new copy, the live site did not,
+and a cache-buster returned the same stale bytes — so not an edge-cache artifact.
+Thirty minutes after the merge, still nothing.
+
+What makes this worth recording is the shape of the failure rather than its cause.
+Every signal in the loop said success. The pull request merged cleanly. The commit
+was on `main`. The local checks passed. Nothing anywhere reported an error. The
+only thing that was false was the assumption joining them — that a merge reaches
+the site — and nothing in the system was responsible for checking it.
+
+It also produced a specific and avoidable cost: time spent re-reading diffs for
+bugs that did not exist, because the report came from the deployed artifact while
+the fixes lived in the repository. A verification step that reads the live URL
+rather than the local tree is the only thing that distinguishes those two cases,
+and it is the step that was missing.
+
+### Noted
+
+- The composition essay's Stephen Shore footnotes stay on the about page. The
+  module quotes a published book and cites it inline; the footnotes are what make
+  those quotes attributed rather than lifted.
