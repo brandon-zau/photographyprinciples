@@ -1,10 +1,41 @@
 # Photography Principles
 
+**[→ View the live site](https://photographyprinciples.brandon-zau2006.workers.dev)**
+
 An interactive website that teaches the science of photography to people with no
-physics or photography background. Written explanation, original photographs, and
-interactive 3D scenes built with three.js.
+physics or photography background — written explanation, original photographs, and
+interactive scenes built with three.js.
+
+Most photography is taught through dense books or expensive courses. This is meant to
+be the opposite: something anyone with a browser can pick up, where the interactive
+pieces do the teaching and the writing stays out of the way.
 
 By Brandon Zau.
+
+---
+
+## What's in it
+
+**Light & exposure** — aperture, shutter speed and ISO, and how they trade against each
+other. Built around an interactive 3D aperture scene: one slider drives real iris blades
+rendered in three.js on the left, and the photograph those blades produce on the right,
+so you watch the same change brighten the scene and collapse the depth of field at once.
+Shutter speed is taught by a paired comparison of two of my own photographs — 1/15 s and
+1/1600 s — captioned with their real EXIF settings.
+
+**Composition** — how arranging what is in the frame decides what a viewer looks at.
+Includes two step-through walkthroughs that build a photograph's composition up one
+layer at a time, and a rule-of-thirds overlay you can toggle over a real frame.
+
+**Story & narrative** — using photographs to tell something longer than one moment:
+decisive moments, context shots, and how to build a shot list.
+
+## Built with
+
+Plain HTML, CSS and ES modules. No framework, no build step, no dependency install —
+what is in `public/` is what gets served. [three.js](https://threejs.org) r0.187.0 is
+vendored rather than loaded from a CDN. Type is Inter, self-hosted. Deployed on
+Cloudflare.
 
 ---
 
@@ -26,18 +57,17 @@ If a page looks like it lost its JavaScript, check the protocol in the address b
 
 ## Deploying
 
-Cloudflare Pages, connected to this repository, publishing the `public/` directory
-from `main`. Every merge to `main` redeploys; every pull request gets its own
-preview URL. There is no build step and no dependency install — what is in
-`public/` is what gets served.
+Cloudflare, connected to this repository, serving the `public/` directory from `main`.
+Every merge to `main` redeploys. There is no build step and no dependency install.
 
-The repository stays **private** while the site is public. That is the whole
-reason for Cloudflare rather than GitHub Pages, which on a free personal plan
-serves public repositories only.
+The repository stays **private** while the site is public. That is the reason for
+Cloudflare rather than GitHub Pages, which on a free personal plan serves public
+repositories only.
 
-`public/` exists so that the served root is not the repository root. Anything
-outside it — `CLAUDE.md`, `DECISIONS.md`, this README, `design/` — is part of the
-project but is deliberately not reachable over HTTP.
+`public/` exists so that the served root is not the repository root. Anything outside it
+— `CLAUDE.md`, `DECISIONS.md`, this README, `design/` — is part of the project but is
+deliberately not reachable over HTTP. `wrangler.jsonc` is committed so that
+`not_found_handling` survives a rebuild; without it `404.html` uploads but never serves.
 
 ## Project layout
 
@@ -49,7 +79,6 @@ public/                   THE DEPLOYED SITE. Everything outside it is not served
   assets/js/lib/          shared three.js boilerplate
   assets/js/scenes/       one file per interactive 3D scene
   assets/media/photos/    web-sized photographs (committed)
-  assets/media/models/    3D model files
   vendor/three/           pinned three.js build, vendored deliberately
   vendor/fonts/           self-hosted Inter
 
@@ -63,7 +92,7 @@ DECISIONS.md              running log of what was chosen and why
 
 There are two photo folders and the difference matters.
 
-| | `media/` | `assets/media/photos/` |
+| | `media/` | `public/assets/media/photos/` |
 |---|---|---|
 | Contains | full-resolution originals | web-sized derivatives |
 | Typical file | 6000x4000, up to 23 MB | long edge ~2000px, a few hundred KB |
@@ -81,9 +110,15 @@ qualitative — never invented numbers.
 ## Why three.js is vendored instead of loaded from a CDN
 
 This site gets presented live in a classroom. A CDN-loaded dependency makes the demo
-only as reliable as the room's wifi. The pinned build in `vendor/three/` means the
-whole site runs from a local server with the network off.
+only as reliable as the room's wifi. The pinned build in `public/vendor/three/` means
+the whole site runs from a local server with the network off.
 
 The previous version of this site demonstrated the failure mode: it loaded GSAP over
 `http://`, which any HTTPS host blocks as mixed content, which meant the 3D camera
 model silently never appeared once deployed.
+
+## Credits
+
+Type is set in [Inter](https://rsms.me/inter/) by Rasmus Andersson, used under the SIL
+Open Font License 1.1 and served from this site rather than a font CDN. All photographs
+are my own.
