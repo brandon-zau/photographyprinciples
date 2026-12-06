@@ -1,0 +1,29 @@
+{
+  // Committed deliberately. Cloudflare's dashboard generates a wrangler.jsonc at
+  // build time if none exists, and the generated one sets ONLY assets.directory --
+  // which left 404.html uploaded but never served: a miss returned a bare, empty
+  // 404 with a zero-byte body. Keeping this file in the repo is what makes
+  // not_found_handling stick across builds.
+  //
+  // This project deploys as a WORKER with static assets, not a Pages project. That
+  // is why the live URL is *.workers.dev rather than *.pages.dev.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "photographyprinciples",
+  "compatibility_date": "2026-12-01",
+  "observability": {
+    "enabled": true
+  },
+  "assets": {
+    // Everything served lives here. Anything outside public/ -- CLAUDE.md,
+    // DECISIONS.md, README.md, design/ -- is intentionally unreachable over HTTP.
+    "directory": "public",
+
+    // Serve public/404.html for any path that matches no asset.
+    "not_found_handling": "404-page"
+
+    // html_handling is deliberately left at its default ("auto-trailing-slash"),
+    // which 307s /about.html -> /about. Setting it to "none" would also govern
+    // whether "/" still resolves to index.html, and breaking the site root to save
+    // a one-line change in nav.js is a bad trade. nav.js normalises instead.
+  }
+}
