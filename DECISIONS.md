@@ -1235,3 +1235,118 @@ Over a local server from `public/`, before any of this was committed:
   `community/` and `action/`.
 - `camera.gltf` (47 KB) is still in the tree and referenced by nothing. The 3D camera
   model it belongs to is parked, not rejected. Harmless at this size.
+
+---
+
+## 2026-12-06 — Ticket 8: the copy pass, and two defects the deploy exposed
+
+The site had been deployed for a day and the writing on it had not been read end to
+end since before the modules were reorganised. This pass fixed that. No scenes, no
+layout, no new interactive pieces — copy only, plus two bugs that only existed once
+there was a live host to find them on.
+
+### The contradiction that survived four tickets
+
+The light & exposure intro said "the **four** key factors" and then listed **three**
+in the same sentence. It had been on the page since the rebuild and nobody caught
+it, including several passes that edited the paragraphs around it.
+
+Worth recording because of *how* it got found: not by reading the diff, but by
+writing out the replacement copy for the home page, which forced the same claim to
+be stated twice in two places. Two statements of one fact is what made the
+disagreement visible. Reading the page alone had not done it, four times over.
+
+### What the copy pass actually changed
+
+Every page got rewritten against a read-through. The home page names its author and
+links to the about page, and gains a closing section on what a camera is — camera
+obscura to digital sensor — which sets up the three exposure settings the rest of
+the site teaches, so light & exposure no longer opens cold.
+
+Light & exposure: three definitions that had been one run-on paragraph became a
+list; aperture, shutter speed and ISO all got rewritten; shutter speed gained the
+short-versus-long tradeoff it never had, and ISO gained real numbers and a
+definition of noise.
+
+Composition and story & narrative mostly *lost* text. Two sentences on composition
+pointed at photographs that are not in the archive any more ("here, the two wide
+recievers...") and have been deleted rather than left pointing at nothing. Story &
+narrative lost its thinnest section and had a paragraph that contained two flattened
+headings turned back into a list.
+
+One deliberate rename: the shot-list category "Decisive Moments" became "Candid
+moments", because the paragraph above it now *defines* the decisive moment as
+Cartier-Bresson meant it, and having the same words mean two things on one page is
+worse than having two names.
+
+### Keeping the aperture caption honest
+
+The rewritten caption dropped the sentence admitting that the panel's brightness
+range is compressed and its blur is simulated from a single frame. A shortened
+version was put back.
+
+The reasoning is that the panel is the most persuasive thing on the site, and
+without that sentence it presents a simulation as a measurement. A reader who later
+learns that f/22 at a fixed shutter would be nearly black has been misled by
+omission. One sentence is a cheap price for the demo staying truthful about what it
+is, and this site is graded on the science being right.
+
+### Attribution, moved rather than deleted
+
+The typeface and design credits came off the about page as an editorial call. The
+Inter attribution was restored in the README instead.
+
+Checked rather than assumed: the SIL Open Font License requires the licence text to
+travel with the font *files*, not a visible credit on the page, and
+`public/vendor/fonts/OFL.txt` ships and is served. So compliance never depended on
+the about page. Credit still belongs somewhere, and the README has room.
+
+### Two defects that only a real host could show
+
+**The 404 page was uploaded and never served.** A miss returned a bare 404 with a
+zero-byte body. The cause traces back to a choice made two days earlier: this
+project was planned for Cloudflare *Pages*, which picks up `404.html` on its own,
+but Cloudflare's dashboard deployed it as a *Worker* with static assets, which
+requires `not_found_handling` to be set. The wrangler config Cloudflare generates at
+build time sets only `assets.directory`. Committing `wrangler.jsonc` is what makes
+the setting survive a rebuild.
+
+The deeper lesson is that the Pages-versus-Workers decision was made carefully, with
+reasons written down — and then the platform quietly routed around it. The reasoning
+held; the assumption that choosing Pages meant *getting* Pages did not.
+
+**The navigation never marked the current page.** Workers canonicalises
+`/about.html` to `/about`, so `location.pathname` yielded `"about"` while `PAGES`
+still listed `"about.html"`. They never matched and `aria-current` was set on
+nothing.
+
+This is the most instructive bug of the project, because every link still worked.
+The only visible symptom was the active page losing its underline, which reads as a
+style choice rather than a fault. The real cost was invisible: `aria-current` is how
+a screen reader announces which page you are on, so the accessibility feature failed
+silently while the sighted experience looked merely different.
+
+Fixed by normalising both sides of the comparison rather than pinning the URL shape.
+Setting `html_handling: "none"` would have fixed it in one line, but that option also
+governs whether `/` resolves to `index.html`, and breaking the site root two days
+before a presentation to avoid a small JavaScript change is the wrong trade.
+
+### Verification
+
+A structural harness over all six pages rather than eyeballing a diff: tag balance,
+17 strings that must be gone, 18 that must be present, and every internal link
+resolving to a real file. It earned its keep immediately — story & narrative's `meta
+description` still advertised the "physical context" section that had just been
+deleted, which no amount of reading the rendered page would have surfaced.
+
+`buildNav()` was exercised over eight cases covering both URL shapes, because the
+nav bug cannot be reproduced locally: a local server serves `/about.html` directly,
+which always matched. Testing the thing that only breaks in production required
+testing the function, not the page.
+
+### Noted
+
+- `focal-length.js` stays as a documented stub. Still imported by nothing.
+- `camera.gltf` deleted — unreferenced since the 3D camera model was cut.
+- The progress check-in email to the professor is drafted in `PROGRESS-EMAIL.md`,
+  outside `public/` so it is not served.
