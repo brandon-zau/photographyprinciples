@@ -57,14 +57,14 @@
    --------------------------------------------------------------------------- */
 
 :root {
-  /* --- the duotone pair. The color pickers rewrite exactly these two. --- */
+  /* --- the duotone pair. Every other colour on the site derives from these. --- */
   --color-bg:       #fcf6eb;   /* eggshell */
   --ink-structure:  #c095ff;   /* THE chrome color — every line, label and border */
 
   /*
    * The alpha ramp. Written as color-mix against the token rather than as fixed
-   * rgba() values, which matters: the pickers change --ink-structure at runtime,
-   * and hard-coded rgba would simply not follow it. Derived values stay in step.
+   * rgba() values, so that changing --ink-structure in one place carries through
+   * every derived value instead of leaving hard-coded rgba behind.
    */
   --ink-soft: color-mix(in srgb, var(--ink-structure) 60%, transparent);
   --line:     color-mix(in srgb, var(--ink-structure) 35%, transparent);
@@ -72,8 +72,9 @@
 
   /*
    * Prose ink. The ONE thing that is not duotone, and the whole reason this page
-   * can carry teaching copy where the reference carries labels. Flipped between
-   * near-black and near-white by the picker script when the background changes.
+   * can carry teaching copy where the reference carries labels. It used to be
+   * flipped between near-black and near-white at runtime by the colour pickers;
+   * those are gone, so this is now simply the prose colour.
    */
   --color-ink: #16151a;
 

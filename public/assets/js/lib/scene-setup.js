@@ -21,10 +21,15 @@
  * file exported one, and implementing it would have been wrong.
  *
  * WHY MATERIALS ARE REGISTERED
- * The page has live ink/paper colour controls (theme.js), and WebGL materials cannot
- * read CSS custom properties. Without a hook, moving the ink picker would recolour
- * the whole page and leave the canvas sitting in stale purple. Every material made
- * here is registered and recoloured on the `themechange` event.
+ * WebGL materials cannot read CSS custom properties, so every material made here is
+ * registered and recoloured when a `themechange` event fires.
+ *
+ * NOTE: nothing dispatches `themechange` any more. It was raised by theme.js, which
+ * drove a pair of live ink/paper colour pickers in the nav; those were removed and
+ * theme.js deleted. The listener below is therefore dormant, not broken -- it is
+ * kept because materials still read the duotone tokens when they are BUILT, which
+ * is the part that matters, and because rewiring working scene code to delete a
+ * no-op is not worth the risk. If live recolouring ever returns, this still works.
  *
  * NO IMPORTMAP
  * three is imported by relative path. The module build's only internal import is a
@@ -95,7 +100,8 @@ export function createScene(container, options = {}) {
 
   const scene = new THREE.Scene();
   // No scene.background: the canvas stays transparent so .scene-frame's own
-  // background shows through and follows the colour pickers for free.
+  // background shows through, and the canvas sits on the page's paper colour
+  // rather than carrying its own.
 
   const camera = new THREE.PerspectiveCamera(fov, 1, near, far);
   camera.position.set(0, 0, 10);
@@ -163,7 +169,7 @@ export function createScene(container, options = {}) {
    * It cannot simply be read: `--wash` is declared as a color-mix(), and
    * getComputedStyle hands back that function call as literal text rather than a
    * resolved colour, which THREE.Color cannot parse. Lerping the two tokens it is
-   * built from gives the same result and keeps following both pickers.
+   * built from gives the same result and keeps both tokens as the single source.
    *
    * Used where geometry must occlude what is behind it AND stay distinguishable
    * from it. Pure paper fails that second job over a light photograph.

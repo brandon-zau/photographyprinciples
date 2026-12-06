@@ -47,8 +47,7 @@
   color: var(--color-dark-ink);
 }
 
-.site-nav--over-dark .site-nav__link,
-.site-nav--over-dark .pickers {
+.site-nav--over-dark .site-nav__link {
   color: color-mix(in oklab, var(--color-dark-ink) 60%, transparent);
 }
 
@@ -89,59 +88,6 @@
   color: var(--ink-structure);
   border-bottom-color: var(--ink-structure);
 }
-
-/* ---------------------------------------------------------------------------
-   PICKERS — live ink and background controls
-   --------------------------------------------------------------------------- */
-
-/*
- * Lifted in spirit from the reference's header, where you can recolor the whole
- * page. On a photography site this is not decoration: it demonstrates that color
- * is always read in context, which is the Composition module's subject.
- *
- * The reference can do this safely because it is a pure duotone. We keep prose
- * dark, so picker.js also flips --color-ink by measuring the chosen background's
- * luminance — without that, a dark background would leave the copy unreadable.
- */
-.pickers {
-  display: flex;
-  gap: 14px;
-  align-items: center;
-  font-size: var(--size-caption);
-  color: var(--ink-soft);
-}
-
-.pickers label {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-  cursor: pointer;
-}
-
-.pickers input[type="color"] {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 15px;
-  height: 15px;
-  padding: 0;
-  border: 1px solid var(--line);
-  border-radius: 50%;
-  background: none;
-  cursor: pointer;
-}
-
-.pickers input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
-.pickers input[type="color"]::-webkit-color-swatch { border: 0; border-radius: 50%; }
-.pickers input[type="color"]::-moz-color-swatch { border: 0; border-radius: 50%; }
-
-.pickers button {
-  color: var(--ink-soft);
-  border-bottom: 1px solid var(--line);
-  padding-bottom: 1px;
-  font-size: var(--size-caption);
-}
-
-.pickers button:hover { color: var(--ink-structure); }
 
 /* ---------------------------------------------------------------------------
    TAKEAWAY — the promise that opens every module
