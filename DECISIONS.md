@@ -1235,3 +1235,183 @@ Over a local server from `public/`, before any of this was committed:
   `community/` and `action/`.
 - `camera.gltf` (47 KB) is still in the tree and referenced by nothing. The 3D camera
   model it belongs to is parked, not rejected. Harmless at this size.
+
+---
+
+## 2026-12-06 — Ticket 8: the copy pass, and two defects the deploy exposed
+
+The site had been deployed for a day and the writing on it had not been read end to
+end since before the modules were reorganised. This pass fixed that. No scenes, no
+layout, no new interactive pieces — copy only, plus two bugs that only existed once
+there was a live host to find them on.
+
+### The contradiction that survived four tickets
+
+The light & exposure intro said "the **four** key factors" and then listed **three**
+in the same sentence. It had been on the page since the rebuild and nobody caught
+it, including several passes that edited the paragraphs around it.
+
+Worth recording because of *how* it got found: not by reading the diff, but by
+writing out the replacement copy for the home page, which forced the same claim to
+be stated twice in two places. Two statements of one fact is what made the
+disagreement visible. Reading the page alone had not done it, four times over.
+
+### What the copy pass actually changed
+
+Every page got rewritten against a read-through. The home page names its author and
+links to the about page, and gains a closing section on what a camera is — camera
+obscura to digital sensor — which sets up the three exposure settings the rest of
+the site teaches, so light & exposure no longer opens cold.
+
+Light & exposure: three definitions that had been one run-on paragraph became a
+list; aperture, shutter speed and ISO all got rewritten; shutter speed gained the
+short-versus-long tradeoff it never had, and ISO gained real numbers and a
+definition of noise.
+
+Composition and story & narrative mostly *lost* text. Two sentences on composition
+pointed at photographs that are not in the archive any more ("here, the two wide
+recievers...") and have been deleted rather than left pointing at nothing. Story &
+narrative lost its thinnest section and had a paragraph that contained two flattened
+headings turned back into a list.
+
+One deliberate rename: the shot-list category "Decisive Moments" became "Candid
+moments", because the paragraph above it now *defines* the decisive moment as
+Cartier-Bresson meant it, and having the same words mean two things on one page is
+worse than having two names.
+
+### Keeping the aperture caption honest
+
+The rewritten caption dropped the sentence admitting that the panel's brightness
+range is compressed and its blur is simulated from a single frame. A shortened
+version was put back.
+
+The reasoning is that the panel is the most persuasive thing on the site, and
+without that sentence it presents a simulation as a measurement. A reader who later
+learns that f/22 at a fixed shutter would be nearly black has been misled by
+omission. One sentence is a cheap price for the demo staying truthful about what it
+is, and this site is graded on the science being right.
+
+### Attribution, moved rather than deleted
+
+The typeface and design credits came off the about page as an editorial call. The
+Inter attribution was restored in the README instead.
+
+Checked rather than assumed: the SIL Open Font License requires the licence text to
+travel with the font *files*, not a visible credit on the page, and
+`public/vendor/fonts/OFL.txt` ships and is served. So compliance never depended on
+the about page. Credit still belongs somewhere, and the README has room.
+
+### Two defects that only a real host could show
+
+**The 404 page was uploaded and never served.** A miss returned a bare 404 with a
+zero-byte body. The cause traces back to a choice made two days earlier: this
+project was planned for Cloudflare *Pages*, which picks up `404.html` on its own,
+but Cloudflare's dashboard deployed it as a *Worker* with static assets, which
+requires `not_found_handling` to be set. The wrangler config Cloudflare generates at
+build time sets only `assets.directory`. Committing `wrangler.jsonc` is what makes
+the setting survive a rebuild.
+
+The deeper lesson is that the Pages-versus-Workers decision was made carefully, with
+reasons written down — and then the platform quietly routed around it. The reasoning
+held; the assumption that choosing Pages meant *getting* Pages did not.
+
+**The navigation never marked the current page.** Workers canonicalises
+`/about.html` to `/about`, so `location.pathname` yielded `"about"` while `PAGES`
+still listed `"about.html"`. They never matched and `aria-current` was set on
+nothing.
+
+This is the most instructive bug of the project, because every link still worked.
+The only visible symptom was the active page losing its underline, which reads as a
+style choice rather than a fault. The real cost was invisible: `aria-current` is how
+a screen reader announces which page you are on, so the accessibility feature failed
+silently while the sighted experience looked merely different.
+
+Fixed by normalising both sides of the comparison rather than pinning the URL shape.
+Setting `html_handling: "none"` would have fixed it in one line, but that option also
+governs whether `/` resolves to `index.html`, and breaking the site root two days
+before a presentation to avoid a small JavaScript change is the wrong trade.
+
+### Verification
+
+A structural harness over all six pages rather than eyeballing a diff: tag balance,
+17 strings that must be gone, 18 that must be present, and every internal link
+resolving to a real file. It earned its keep immediately — story & narrative's `meta
+description` still advertised the "physical context" section that had just been
+deleted, which no amount of reading the rendered page would have surfaced.
+
+`buildNav()` was exercised over eight cases covering both URL shapes, because the
+nav bug cannot be reproduced locally: a local server serves `/about.html` directly,
+which always matched. Testing the thing that only breaks in production required
+testing the function, not the page.
+
+### Noted
+
+- `focal-length.js` stays as a documented stub. Still imported by nothing.
+- `camera.gltf` deleted — unreferenced since the 3D camera model was cut.
+- The progress check-in email to the professor is drafted in `PROGRESS-EMAIL.md`,
+  outside `public/` so it is not served.
+
+---
+
+## 2026-12-06 — Ticket 9: the colour pickers come out, and a deploy that lied
+
+### The pickers are gone
+
+The nav carried two colour inputs and a reset button that recoloured the entire
+site at runtime. `theme.js` has a long header defending them: on a photography
+site a live recolour "is not decoration — it demonstrates that colour is always
+read in context, which is the Composition module's subject."
+
+That argument is still true, and the controls are gone anyway. They were the first
+thing in the nav on every page, and for a reader arriving to learn what an f-stop
+is, a pair of colour swatches is a question to answer before the writing starts.
+The strength of an idea in isolation is not the same as its value in the position
+it occupies.
+
+`theme.js` went with them, along with the `.pickers` CSS. Nothing else imported it,
+and `initTheme()` already no-opped when the inputs were missing, so the removal
+touched nothing it did not have to.
+
+### One listener left deliberately dormant
+
+`scene-setup.js` listens for `themechange`, and `theme.js` was its only dispatcher.
+That listener now never fires.
+
+It stays. Materials still read the duotone tokens when they are *built*, which is
+the part that makes the scenes match the page; only the live recolouring is gone.
+Deleting the listener means editing working three.js code two days before a live
+demo to remove something that costs nothing at runtime, and that is a bad trade at
+any time and a worse one now. Its header says so explicitly, because dead-looking
+code with no explanation is how a future reader talks themselves into a risky
+cleanup.
+
+### The deploy that reported success and shipped nothing
+
+The part worth carrying into the memo.
+
+Brandon looked at the live site and reported three faults: a section that should
+have been deleted was still there, the about page had not been changed, and the
+colour controls needed removing. Two of the three were already fixed and had been
+for an hour. The site was serving a build from before the merge.
+
+Checked rather than assumed: `origin/main` had the new copy, the live site did not,
+and a cache-buster returned the same stale bytes — so not an edge-cache artifact.
+Thirty minutes after the merge, still nothing.
+
+What makes this worth recording is the shape of the failure rather than its cause.
+Every signal in the loop said success. The pull request merged cleanly. The commit
+was on `main`. The local checks passed. Nothing anywhere reported an error. The
+only thing that was false was the assumption joining them — that a merge reaches
+the site — and nothing in the system was responsible for checking it.
+
+It also produced a specific and avoidable cost: time spent re-reading diffs for
+bugs that did not exist, because the report came from the deployed artifact while
+the fixes lived in the repository. A verification step that reads the live URL
+rather than the local tree is the only thing that distinguishes those two cases,
+and it is the step that was missing.
+
+### Noted
+
+- The composition essay's Stephen Shore footnotes stay on the about page. The
+  module quotes a published book and cites it inline; the footnotes are what make
+  those quotes attributed rather than lifted.

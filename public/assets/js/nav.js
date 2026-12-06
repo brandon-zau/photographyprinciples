@@ -18,11 +18,11 @@
  *   <nav class="site-nav" id="site-nav"></nav>
  *   <script type="module" src="assets/js/nav.js"></script>
  *
- * One script tag, not two: this module also starts theme.js, because the colour
- * controls it renders do not exist until mountNav() has run.
+ * One script tag, and only one job. This module used to also start theme.js, which
+ * drove a pair of live ink/paper colour pickers in the nav. Those controls were
+ * removed and theme.js deleted with them, so the nav now renders links and nothing
+ * else.
  */
-
-import { initTheme } from './theme.js';
 
 /** The wordmark. Links home, which is why 'index.html' is not also in PAGES. */
 export const BRAND = { href: 'index.html', label: 'photography principles' };
@@ -46,20 +46,6 @@ export const PAGES = [
 ];
 
 /**
- * The live ink/paper controls. Rendered here so every page gets them from one
- * place; wired up separately by theme.js, which owns the colour logic.
- * @returns {string}
- */
-function pickersMarkup() {
-  return `
-    <div class="pickers">
-      <label>ink <input type="color" id="cInk" value="#c095ff" aria-label="ink colour"></label>
-      <label>paper <input type="color" id="cBg" value="#fcf6eb" aria-label="background colour"></label>
-      <button id="cReset" title="back to the original colours">reset</button>
-    </div>`;
-}
-
-/**
  * Build the nav markup, marking the current page.
  * @param {string} currentPath - e.g. 'composition.html'.
  * @returns {string} HTML string for the nav's inner content.
@@ -78,7 +64,6 @@ export function buildNav(currentPath) {
     <div class="site-nav__inner">
       <a class="site-nav__brand" href="${BRAND.href}">${BRAND.label}</a>
       ${links}
-      ${pickersMarkup()}
     </div>`;
 }
 
@@ -123,4 +108,3 @@ export function mountNav() {
 }
 
 mountNav();
-initTheme();   // must follow mountNav: it wires the controls mountNav renders.
