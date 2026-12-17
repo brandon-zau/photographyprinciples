@@ -977,3 +977,54 @@ blockquote a:hover {
   transform: scale(1.08);
   transition: filter .12s linear;
 }
+
+/* ---------------------------------------------------------------------------
+   PAGER — where to go after a module ends
+   --------------------------------------------------------------------------- */
+
+.pager {
+  width: min(100% - 2.5rem, var(--content-width));
+  margin: var(--space-6) auto var(--space-7);
+  border-top: 1px solid var(--line);
+  padding-top: var(--space-4);
+}
+
+/* Two columns always, so 'next' stays right-aligned when there is no 'prev'. */
+.pager__inner {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4);
+}
+
+.pager__link {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  text-decoration: none;
+  color: var(--ink-structure);
+}
+
+.pager__link--next {
+  grid-column: 2;
+  text-align: end;
+}
+
+.pager__label {
+  font-size: var(--size-caption);
+  letter-spacing: 0.08em;
+  color: var(--ink-soft);
+}
+
+.pager__title {
+  font-size: var(--size-h3);
+  font-weight: 500;
+  border-bottom: 1px solid transparent;
+  transition: border-color 200ms var(--ease);
+}
+
+.pager__link:hover .pager__title { border-bottom-color: var(--line); }
+
+@media (max-width: 640px) {
+  .pager__inner { grid-template-columns: 1fr; }
+  .pager__link--next { grid-column: 1; }
+}
