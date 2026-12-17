@@ -46,6 +46,14 @@ export const PAGES = [
 ];
 
 /**
+ * The teaching pages, in reading order. 'about.html' is credits, not a module, so it
+ * ends the nav but is not somewhere the pager should send a reader next.
+ *
+ * @type {ReadonlyArray<{href: string, label: string}>}
+ */
+export const MODULES = PAGES.filter(({ href }) => href !== 'about.html');
+
+/**
  * Build the nav markup, marking the current page.
  * @param {string} currentPath - e.g. 'composition.html'.
  * @returns {string} HTML string for the nav's inner content.
@@ -107,4 +115,47 @@ export function mountNav() {
   host.innerHTML = buildNav(currentPage());
 }
 
+/**
+ * Build prev/next links for a module page.
+ *
+ * Returns '' for any page outside MODULES -- about, index and 404 -- so the mount is
+ * a no-op there rather than rendering an empty shell.
+ *
+ * @param {string} currentPath - e.g. 'composition.html'
+ * @returns {string} HTML string, or '' if this page has no neighbours.
+ */
+export function buildPager(currentPath) {
+  const here = MODULES.findIndex(
+    ({ href }) => normalisePage(href) === normalisePage(currentPath),
+  );
+  if (here === -1) return '';
+
+  const prev = MODULES[here - 1];
+  const next = MODULES[here + 1];
+
+  const link = (page, rel, label) => (page
+    ? `<a class="pager__link pager__link--${rel}" href="${page.href}">
+        <span class="pager__label">${label}</span>
+        <span class="pager__title">${page.label}</span>
+      </a>`
+    : '<span></span>');
+
+  return `
+    <div class="pager__inner">
+      ${link(prev, 'prev', 'previous')}
+      ${link(next, 'next', 'next')}
+    </div>`;
+}
+
+/**
+ * Find #pager and render into it, if this page has one and has neighbours.
+ * @returns {void}
+ */
+export function mountPager() {
+  const host = document.getElementById('pager');
+  if (!host) return;
+  host.innerHTML = buildPager(currentPage());
+}
+
 mountNav();
+mountPager();
