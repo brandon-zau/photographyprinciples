@@ -1,0 +1,48 @@
+# Publishes public/ to Cloudflare on every push to main.
+#
+# This exists because the README used to claim "every merge to main redeploys" while
+# nothing was connected: main and the live site drifted apart twice, silently, because
+# no commit ever carried a deploy status. The verify job below is the part that makes
+# a silent drift loud.
+name: deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Never cancel a deploy in flight: a cancelled publish could leave the site on an
+# older version than the newest completed run.
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # No install step: the site is static and vendors its own three.js and fonts.
+      - uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      - name: Verify the live URL serves this commit
+        env:
+          SITE: https://photographyprinciples.brandon-zau2006.workers.dev
+          ASSET: assets/css/components.css
+        run: |
+          expected=$(sha256sum "public/$ASSET" | cut -d' ' -f1)
+          for attempt in $(seq 1 10); do
+            live=$(curl -fsS "$SITE/$ASSET?ci=$GITHUB_SHA-$attempt" | sha256sum | cut -d' ' -f1)
+            if [ "$live" = "$expected" ]; then
+              echo "live matches commit after ${attempt} attempt(s)"
+              exit 0
+            fi
+            echo "attempt ${attempt}: live is $live, expected $expected"
+            sleep 15
+          done
+          echo "::error::wrangler reported success but $SITE is still serving older bytes."
+          exit 1
