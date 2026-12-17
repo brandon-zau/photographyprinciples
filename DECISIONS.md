@@ -1415,3 +1415,77 @@ and it is the step that was missing.
 - The composition essay's Stephen Shore footnotes stay on the about page. The
   module quotes a published book and cites it inline; the footnotes are what make
   those quotes attributed rather than lifted.
+
+---
+
+## 2026-12-17 — Ticket 10: the polish pass, and the deploy that was never automatic
+
+### Three polish changes, aimed at one piece of feedback
+
+The professor's note on this project asked what the user should come away with. The site
+never said. A `.takeaway` component — a label plus a one-sentence promise — had been
+designed, styled in `components.css` and used once in `design/preview.html`, then never put
+on a shipped page. The CSS was styling nothing. All three modules now open with one.
+
+Alongside it: nine copy defects fixed on `composition.html`, the longest page on the site
+(`ascepts`, `how your eyes moves`, `photographs's`, `appearence`, `specfic`, a doubled
+`will tell emphasize`, a stray em dash after the first word, a missing terminal period, and
+one ungrammatical clause about Shore that needed rewording rather than respelling). Errors
+only — the informal voice and lowercase headings are deliberate and were left alone.
+
+And a prev/next pager at the foot of each module, since movement between modules had been
+nav-only. It is built from the existing `PAGES` array in `nav.js` rather than hand-copied
+into three files, and reuses `normalisePage()` so it survives Cloudflare canonicalising
+`/composition.html` to `/composition` — the same canonicalisation that silently broke
+`aria-current` in Ticket 8.
+
+### The root cause behind both stale deploys
+
+Ticket 9 recorded a merge that did not reach the site and concluded that the missing piece
+was "a verification step that reads the live URL rather than the local tree." That was the
+right diagnosis of the *symptom*. The cause was simpler and worse.
+
+PR #11 merged at 23:11 UTC. Twenty minutes later the site still served Ticket 9's build.
+Probing the live URL dated the deployed bundle exactly: `normalisePage` present, colour
+pickers gone, `/404` serving a real 2,145-byte page — December 6. A cache-buster returned
+the same bytes on a `max-age=0, must-revalidate` response, so the origin was serving old
+content, not an edge cache holding it.
+
+Then the fact that settled it: **no commit in this repository has ever carried a Cloudflare
+check run or commit status.** Every recent commit reports `checks=0 statuses=0`. There is no
+`.github/workflows`, no `package.json`, and the only GitHub deployment record is a
+`github-pages` one from December 3 — before the host switch. Cloudflare's deployments list
+showed nothing since December 6, and December 6 had reached the site only because it was
+deployed by hand.
+
+So this project never had continuous deployment. It had a README claiming it did:
+
+> Cloudflare, connected to this repository, serving the `public/` directory from `main`.
+> Every merge to `main` redeploys.
+
+That sentence is why both incidents were expensive. A false belief about the pipeline turns
+every investigation toward the code — on December 6 it cost time re-reading diffs for bugs
+that did not exist, and today it started as "why doesn't the pager appear" when the pager
+had never been published. Documentation that describes an intention as if it were a fact is
+worse than no documentation, because it is load-bearing in exactly the moment it fails.
+
+### The fix, and why a workflow rather than the dashboard
+
+`.github/workflows/deploy.yml` publishes with `wrangler-action` on every push to `main`.
+Reconnecting Cloudflare's dashboard Git integration would have been fewer clicks, but it is
+invisible state that has already failed twice here without surfacing an error anywhere. A
+workflow is in the repo, reviewable in a diff, and reports a pass/fail check on the commit —
+the feedback signal missing from every commit in this project's history.
+
+The workflow's last step is the one Ticket 9 asked for: hash `public/assets/css/components.css`
+locally, re-read it from the live URL with a cache-buster, and fail if the two never match
+within ten attempts. It compares content rather than any particular feature, so it keeps
+working as the site changes. Success is defined as *the live URL serving this commit*, not
+as `wrangler` exiting zero — which is precisely the gap both incidents fell through.
+
+### Noted
+
+- The site went live today via a manual dashboard retry, ~21 minutes after the merge. That
+  confirmed the diagnosis rather than closing it: a human still had to press a button.
+- `focal-length.js`, the stub for the cut second three.js scene, stays exactly as it is.
+  Leaving it is a decision, not an oversight.

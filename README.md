@@ -57,8 +57,17 @@ If a page looks like it lost its JavaScript, check the protocol in the address b
 
 ## Deploying
 
-Cloudflare, connected to this repository, serving the `public/` directory from `main`.
-Every merge to `main` redeploys. There is no build step and no dependency install.
+Cloudflare Workers, serving the `public/` directory. There is no build step and no
+dependency install.
+
+Deploys run from `.github/workflows/deploy.yml` on every push to `main`. The workflow
+publishes with `wrangler`, then **re-reads the live URL and fails if it is still serving
+older bytes** — so a merge is not a deploy until that check goes green on the commit.
+
+That verification step is not ceremony. This site twice served a stale build after a clean
+merge, and both times the only signal anything was wrong was the site itself: the publish
+had simply never been triggered, and nothing reported an error. A green check on the commit
+is now the difference between "merged" and "live".
 
 The repository stays **private** while the site is public. That is the reason for
 Cloudflare rather than GitHub Pages, which on a free personal plan serves public
